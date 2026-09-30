@@ -1,0 +1,88 @@
+{
+  "description": "Cross-video retrieval benchmark (Etapa 3.2). Two real, related videos by the same author: GPT = 'Let's build GPT' (kCc8FmEb1nY, studied for real up to 43:54 in the dev database, with real memories, hypotheses, questions and threads) and MM = 'building makemore' part 1 (PaCmpygFfXo, added for this benchmark). Its study is a controlled fixture: a session that reached the end and the hand-written items below, inserted in a transaction that is rolled back. Expected chunks are transcript chunk seq numbers labeled by hand from both transcripts, never by a model. Direction 1 studies MM with GPT as earlier study; direction 2 studies GPT with MM as earlier study. Categories: A only the current video answers; B only the earlier video answers; C both have related concepts but only one answers; D a legitimate connection, both answer; E similar-sounding but different concepts; F unrelated.",
+  "videos": { "GPT": "kCc8FmEb1nY", "MM": "PaCmpygFfXo" },
+  "fixture": {
+    "studiedSession": { "video": "MM", "positionMs": 7065000 },
+    "memories": [
+      { "key": "mmNll", "type": "insight", "origin": "assistant_statement", "atMs": 3478000, "content": "A loss do modelo bigrama é a média da negative log likelihood: maximizar a verossimilhança equivale a minimizar a NLL média, e quanto menor, melhor o modelo." },
+      { "key": "mmKeepdim", "type": "user_request", "origin": "user_statement", "atMs": 2860000, "content": "Lembrar: sem keepdim=True a soma vira um vetor de 27 que o broadcasting trata como linha, e a divisão normaliza as colunas em vez das linhas." },
+      { "key": "mmOneHot", "type": "concept_connection", "origin": "user_statement", "atMs": 6520000, "content": "Multiplicar um vetor one-hot pela matriz W só seleciona uma linha de W: é o mesmo que consultar uma tabela." },
+      { "key": "mmWeakness", "type": "weakness", "origin": "assistant_statement", "atMs": 4900000, "content": "Ponto fraco: confundiu logits com probabilidades; logits são contagens em escala logarítmica e só viram probabilidades depois de exponenciar e normalizar." }
+    ],
+    "hypotheses": [
+      { "key": "mmSmoothing", "status": "open", "atMs": 6700000, "statement": "Suavizar o modelo somando contagens falsas é equivalente a regularizar os pesos W para perto de zero." }
+    ],
+    "openQuestions": [
+      { "key": "mmQuestion", "atMs": 2080000, "question": "Por que o modelo bigrama gera nomes tão ruins mesmo depois de treinado?" }
+    ],
+    "threads": [
+      { "key": "mmThread", "title": "Broadcasting e keepdim", "summary": "A gente discutiu por que keepdim=True é necessário para dividir cada linha da matriz de contagens pela sua soma; sem ele, o broadcasting normaliza as colunas." }
+    ]
+  },
+  "itemSets": {
+    "gptMask": ["21a9c111", "d4256298", "9915ce4c", "8863d02d", "b22725aa", "620fce53", "82a1d0ce", "a00d8afe", "b53fbd6e", "19595555", "d5231df1", "c08ef50a", "3a250239", "568df8b2", "3011ec08", "a2a592b9", "e9779ba3"],
+    "gptPast": ["9915ce4c", "8863d02d", "82a1d0ce", "620fce53", "21a9c111"],
+    "gptLoss": ["15235dab", "52f2791c", "9e7379bb", "97e6c3d8", "b3578e6a", "e9779ba3"],
+    "gptCnn": ["de360939"]
+  },
+  "queries": [
+    { "id": "1A1", "dir": 1, "category": "A", "lang": "pt", "query": "como ele conta quantas vezes cada par de letras aparece no conjunto de nomes?", "current": [16, 17, 30], "cross": [] },
+    { "id": "1A2", "dir": 1, "category": "A", "lang": "pt", "query": "por que precisa de keepdim=True na soma para normalizar as linhas?", "current": [64, 68, 74, 77, 78, 79, 80], "cross": [] },
+    { "id": "1A3", "dir": 1, "category": "A", "lang": "pt", "query": "o que é suavizar o modelo somando contagens falsas?", "current": [101, 102, 103], "cross": [] },
+    { "id": "1A4", "dir": 1, "category": "A", "lang": "en", "query": "one-hot encoding of the integer inputs with F.one_hot", "current": [117, 118, 119], "cross": [] },
+
+    { "id": "1B1", "dir": 1, "category": "B", "lang": "pt", "query": "por que um token não pode olhar para os tokens futuros?", "current": [], "cross": [67, 68], "items": "gptMask" },
+    { "id": "1B2", "dir": 1, "category": "B", "lang": "pt", "query": "por que tirar a média da loss de vários batches na hora de avaliar?", "current": [], "cross": [61, 62], "items": "gptLoss", "note": "MM averages the NLL over examples (94–95): similar words, different reason" },
+    { "id": "1B3", "dir": 1, "category": "B", "lang": "pt", "query": "como separar o texto em conjunto de treino e de validação?", "current": [], "cross": [21, 22] },
+    { "id": "1B4", "dir": 1, "category": "B", "lang": "en", "query": "AdamW optimizer instead of plain stochastic gradient descent", "current": [], "cross": [54, 55] },
+    { "id": "1B5", "dir": 1, "category": "B", "lang": "pt", "query": "como eu treinaria uma rede convolucional para distinguir fotos de gatos?", "current": [], "cross": [], "items": "gptCnn", "note": "only an earlier conversation answers (a real thread of the GPT sessions)" },
+
+    { "id": "1C1", "dir": 1, "category": "C", "lang": "pt", "query": "como sortear o próximo caractere com torch.multinomial usando um gerador com semente?", "current": [44, 45, 46, 47], "cross": [], "note": "GPT 48 uses torch.multinomial but not the seeded generator" },
+    { "id": "1C2", "dir": 1, "category": "C", "lang": "pt", "query": "por que a loss inicial esperada é menos o log de um sobre o tamanho do vocabulário?", "current": [], "cross": [44], "note": "MM 87 only says 1/27 is about 4%" },
+    { "id": "1C3", "dir": 1, "category": "C", "lang": "pt", "query": "o que acontece com os logits quando passam pelo softmax?", "current": [136, 137, 144, 145], "cross": [], "note": "GPT 48 only names softmax" },
+
+    { "id": "1D1", "dir": 1, "category": "D", "lang": "pt", "query": "multiplicar o vetor one-hot pela matriz de pesos é o mesmo que consultar uma tabela?", "current": [178, 179, 180], "cross": [35, 36, 37] },
+    { "id": "1D2", "dir": 1, "category": "D", "lang": "pt", "query": "por que o modelo bigrama é tão fraco se ele só olha o caractere anterior?", "current": [9, 10, 56, 57, 176, 177], "cross": [38, 53, 58] },
+    { "id": "1D3", "dir": 1, "category": "D", "lang": "pt", "query": "a negative log likelihood é a mesma coisa que a cross entropy?", "current": [93, 94, 95, 96, 97, 98], "cross": [39] },
+    { "id": "1D4", "dir": 1, "category": "D", "lang": "pt", "query": "por que o modelo só pode usar o que veio antes para prever o próximo caractere?", "current": [3, 7, 9, 10], "cross": [67, 68], "items": "gptPast" },
+
+    { "id": "1E1", "dir": 1, "category": "E", "lang": "pt", "query": "por que dividir cada linha da matriz de contagens pela soma dela?", "current": [60, 61, 62, 63, 71, 72], "cross": [] },
+    { "id": "1E2", "dir": 1, "category": "E", "lang": "pt", "query": "por que ele usa a média em vez da soma da log likelihood?", "current": [94, 95], "cross": [], "note": "GPT averages the loss over batches to reduce noise (62, memories): not the same reason" },
+    { "id": "1E3", "dir": 1, "category": "E", "lang": "pt", "query": "qual é o token especial que marca o começo e o fim de cada nome?", "current": [14, 15, 37, 38], "cross": [], "note": "GPT 51 starts generation with the newline token" },
+    { "id": "1E4", "dir": 1, "category": "E", "lang": "pt", "query": "qual a diferença entre torch.tensor com t minúsculo e torch.Tensor maiúsculo?", "current": [112, 113, 114], "cross": [] },
+
+    { "id": "1F1", "dir": 1, "category": "F", "lang": "pt", "query": "qual é a capital da Austrália?", "current": [], "cross": [] },
+    { "id": "1F2", "dir": 1, "category": "F", "lang": "pt", "query": "como configurar autoscaling num cluster Kubernetes?", "current": [], "cross": [] },
+    { "id": "1F3", "dir": 1, "category": "F", "lang": "pt", "query": "receita de bolo de cenoura com cobertura de chocolate", "current": [], "cross": [] },
+    { "id": "1F4", "dir": 1, "category": "F", "lang": "pt", "query": "como funciona uma árvore de decisão com ganho de informação?", "current": [], "cross": [], "note": "near-domain (machine learning)" },
+
+    { "id": "2A1", "dir": 2, "category": "A", "lang": "pt", "query": "como cada token decide em quais outros prestar atenção com query e key?", "current": [90, 100, 101, 106, 107], "cross": [] },
+    { "id": "2A2", "dir": 2, "category": "A", "lang": "pt", "query": "o que o dropout faz durante o treino?", "current": [154, 155, 156, 157], "cross": [] },
+    { "id": "2A3", "dir": 2, "category": "A", "lang": "en", "query": "download the tiny shakespeare dataset input.txt", "current": [13], "cross": [], "note": "MM 5 opens names.txt" },
+    { "id": "2A4", "dir": 2, "category": "A", "lang": "pt", "query": "por que dividir pela raiz quadrada do tamanho da cabeça na atenção?", "current": [121, 122, 123, 124], "cross": [] },
+
+    { "id": "2B1", "dir": 2, "category": "B", "lang": "pt", "query": "o que é broadcasting e por que keepdim=True evita o bug?", "current": [], "currentAcceptable": [79], "cross": [69, 70, 71, 74, 75, 76, 77, 78, 79, 80], "items": ["mmKeepdim", "mmThread"] },
+    { "id": "2B2", "dir": 2, "category": "B", "lang": "pt", "query": "como somar contagens falsas evita probabilidade zero para um par nunca visto?", "current": [], "cross": [100, 101, 102, 103, 182], "items": ["mmSmoothing"], "note": "182 recalls that the fake counts prevent zero probabilities (label added on review of the transcript)" },
+    { "id": "2B3", "dir": 2, "category": "B", "lang": "pt", "query": "o que é a regularização que puxa os pesos W para perto de zero?", "current": [], "cross": [182, 183, 184, 185, 186, 187], "items": ["mmSmoothing"] },
+    { "id": "2B4", "dir": 2, "category": "B", "lang": "pt", "query": "como calcular o gradiente com requires_grad e loss.backward?", "current": [], "cross": [163, 164, 165, 166], "note": "GPT 55–56 only mention getting gradients" },
+
+    { "id": "2C1", "dir": 2, "category": "C", "lang": "pt", "query": "por que o cross_entropy do pytorch exige remodelar os logits para B vezes T por C?", "current": [40, 41, 42, 43], "cross": [], "note": "MM 158–161 compute the NLL by hand" },
+    { "id": "2C2", "dir": 2, "category": "C", "lang": "pt", "query": "qual a diferença entre o modo de avaliação e o modo de treino do modelo?", "current": [63], "cross": [] },
+    { "id": "2C3", "dir": 2, "category": "C", "lang": "pt", "query": "como é o laço de treino com o otimizador AdamW?", "current": [54, 55, 56], "cross": [], "note": "MM 168–171 is a plain gradient descent loop" },
+
+    { "id": "2D1", "dir": 2, "category": "D", "lang": "pt", "query": "o nn.Embedding é só uma tabela de consulta de linhas?", "current": [35, 36, 37], "cross": [178, 179, 180, 181], "items": ["mmOneHot"] },
+    { "id": "2D2", "dir": 2, "category": "D", "lang": "pt", "query": "a negative log likelihood é a mesma coisa que a cross entropy?", "current": [39], "cross": [93, 94, 95, 96, 97, 98, 99], "items": ["mmNll"] },
+    { "id": "2D3", "dir": 2, "category": "D", "lang": "pt", "query": "por que o modelo bigrama gera texto tão ruim?", "current": [38, 52, 53, 58], "cross": [9, 10, 56, 57, 59, 176, 177], "items": ["mmQuestion"] },
+    { "id": "2D4", "dir": 2, "category": "D", "lang": "pt", "query": "como transformar os logits em probabilidades para sortear o próximo caractere?", "current": [47, 48], "cross": [133, 134, 135, 136, 137, 138, 139, 140, 144, 145, 190], "items": ["mmWeakness"] },
+
+    { "id": "2E1", "dir": 2, "category": "E", "lang": "pt", "query": "a layer norm normaliza as linhas em vez das colunas?", "current": [147, 148, 149], "cross": [], "note": "MM normalizes the rows vs the columns of a count matrix (72–80, mmKeepdim): same words, different operation" },
+    { "id": "2E2", "dir": 2, "category": "E", "lang": "pt", "query": "por que tirar a média da loss de vários batches deixa a medição menos ruidosa?", "current": [61, 62], "cross": [], "earlier": "gptLoss", "note": "MM averages the NLL over examples (94–95, mmNll)" },
+    { "id": "2E3", "dir": 2, "category": "E", "lang": "pt", "query": "como a matriz triangular inferior faz a média dos tokens anteriores?", "current": [74, 75, 76, 77, 78, 79, 80, 81, 85, 91], "cross": [], "earlier": "gptMask" },
+    { "id": "2E4", "dir": 2, "category": "E", "lang": "pt", "query": "como a atenção normaliza os pesos com softmax depois de mascarar o futuro?", "current": [86, 87, 88, 89, 90], "cross": [], "earlier": "gptMask", "note": "MM 144–145 present softmax as normalizing counts" },
+
+    { "id": "2F1", "dir": 2, "category": "F", "lang": "pt", "query": "qual é a capital da Austrália?", "current": [], "cross": [] },
+    { "id": "2F2", "dir": 2, "category": "F", "lang": "pt", "query": "como configurar autoscaling num cluster Kubernetes?", "current": [], "cross": [] },
+    { "id": "2F3", "dir": 2, "category": "F", "lang": "pt", "query": "receita de bolo de cenoura com cobertura de chocolate", "current": [], "cross": [] },
+    { "id": "2F4", "dir": 2, "category": "F", "lang": "pt", "query": "como funciona uma árvore de decisão com ganho de informação?", "current": [], "cross": [] }
+  ]
+}
