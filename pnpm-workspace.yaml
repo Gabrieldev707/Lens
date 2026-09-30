@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+
+# Dependency lifecycle scripts are blocked by default; allow only what is needed.
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,32 @@
+{
+  "name": "lens",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.11.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @lens/api --filter @lens/desktop dev",
+    "dev:api": "pnpm --filter @lens/api dev",
+    "dev:desktop": "pnpm --filter @lens/desktop dev",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @lens/api db:migrate",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "dev:tauri": "pnpm --filter @lens/desktop tauri dev",
+    "build:tauri": "pnpm --filter @lens/desktop tauri build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.11.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.70.1"
+  }
+}

@@ -1,0 +1,23 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: lens-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lens
+      POSTGRES_PASSWORD: lens
+      POSTGRES_DB: lens
+    ports:
+      # 5432 is commonly taken by a native Postgres install; LENS uses 5433.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - lens-db-data:/var/lib/postgresql/data
+      - ./services/api/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lens -d lens"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  lens-db-data:
