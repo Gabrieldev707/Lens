@@ -1,0 +1,53 @@
+{
+  "description": "Retrieval benchmark for 'Let's build GPT: from scratch, in code, spelled out.' (YouTube kCc8FmEb1nY). Expected chunks are transcript chunk seq numbers, labeled by hand from the transcript (Etapa 3.1), never by a model. Memory labels use id prefixes of the dev database's memories at the time.",
+  "videoSourceId": "kCc8FmEb1nY",
+  "memorySets": {
+    "mask": ["21a9c111", "d4256298", "9915ce4c", "8863d02d", "b22725aa", "620fce53", "e1723b84"],
+    "loss": ["15235dab", "e1723b84"]
+  },
+  "queries": [
+    { "id": "A1", "category": "A", "lang": "en", "query": "estimate loss function that averages the loss over multiple batches", "expected": [62], "memories": { "required": "loss" } },
+    { "id": "A2", "category": "A", "lang": "en", "query": "negative log likelihood loss implemented as cross entropy in pytorch", "expected": [39, 40] },
+    { "id": "A3", "category": "A", "lang": "en", "query": "scaled attention dividing by the square root of the head size", "expected": [121, 122, 123, 124] },
+    { "id": "A4", "category": "A", "lang": "en", "query": "download the tiny shakespeare dataset input.txt", "expected": [13] },
+    { "id": "A5", "category": "A", "lang": "en", "query": "layer norm normalizes the rows instead of the columns", "expected": [147, 148, 149] },
+    { "id": "A6", "category": "A", "lang": "pt", "query": "o que o dropout faz durante o treino", "expected": [154, 155, 156, 157] },
+    { "id": "A7", "category": "A", "lang": "pt", "query": "tokenizer tiktoken que o GPT usa com vocabulário de 50 mil tokens", "expected": [18, 19] },
+    { "id": "A8", "category": "A", "lang": "pt", "query": "matriz triangular inferior torch.tril para fazer a média dos tokens anteriores", "expected": [74, 75, 76, 77, 78, 79, 80, 81, 91], "memories": { "acceptable": "mask" } },
+
+    { "id": "B1", "category": "B", "lang": "pt", "query": "por que um token não pode enxergar o futuro?", "expected": [67, 68, 89, 118, 162], "memories": { "required": "mask" } },
+    { "id": "B2", "category": "B", "lang": "pt", "query": "como deixar a medição do erro de treino menos barulhenta?", "expected": [62], "memories": { "required": "loss" } },
+    { "id": "B3", "category": "B", "lang": "pt", "query": "como transformar texto em números para o modelo entender?", "expected": [15, 16, 17] },
+    { "id": "B4", "category": "B", "lang": "pt", "query": "por que guardar uma parte dos dados só para conferir no fim?", "expected": [21, 22] },
+    { "id": "B5", "category": "B", "lang": "pt", "query": "como cada palavra decide em quais outras prestar atenção?", "expected": [90, 100, 101, 106, 107] },
+    { "id": "B6", "category": "B", "lang": "pt", "query": "como impedir que o sinal de aprendizado se perca numa rede muito profunda?", "expected": [138, 139, 140, 141] },
+    { "id": "B7", "category": "B", "lang": "pt", "query": "qual a diferença entre só completar texto e virar um assistente que responde perguntas?", "expected": [171, 175, 176, 177, 178, 179] },
+    { "id": "B8", "category": "B", "lang": "pt", "query": "como o modelo sabe em que lugar da frase cada letra está?", "expected": [95, 96, 114, 115] },
+    { "id": "B9", "category": "B", "lang": "pt", "query": "por que usar vários canais de comunicação em paralelo em vez de um só?", "expected": [129, 130, 131, 132] },
+
+    { "id": "C1", "category": "C", "lang": "pt", "query": "a conta de matrizes que ele usa para fazer a média dos anteriores de forma eficiente", "expected": [74, 75, 76, 77, 78, 79, 80, 81, 82, 91], "otherSegment": [67, 68, 69, 70], "memories": { "acceptable": "mask" } },
+    { "id": "C2", "category": "C", "lang": "pt", "query": "quando ele coloca menos infinito nas posições futuras antes do softmax", "expected": [86, 87, 88, 89], "otherSegment": [67, 108, 109, 162], "memories": { "acceptable": "mask" } },
+    { "id": "C3", "category": "C", "lang": "pt", "query": "a primeira versão ingênua de comunicação, só tirando a média dos tokens anteriores", "expected": [68, 69, 70, 71, 72, 73, 98, 99], "otherSegment": [86, 87, 88, 89], "memories": { "acceptable": "mask" } },
+    { "id": "C4", "category": "C", "lang": "pt", "query": "por que o GPT é só decoder e não tem a parte de encoder", "expected": [117, 118, 161, 162, 163], "otherSegment": [67, 89], "memories": { "acceptable": "mask" } },
+    { "id": "C5", "category": "C", "lang": "pt", "query": "como ele gera texto novo sorteando o próximo caractere", "expected": [46, 47, 48, 49, 50], "otherSegment": [159, 160] },
+    { "id": "C6", "category": "C", "lang": "pt", "query": "quando ele troca o otimizador por AdamW", "expected": [55], "otherSegment": [56, 57] },
+
+    { "id": "D1", "category": "D", "lang": "pt", "query": "qual é a melhor receita de bolo de cenoura com cobertura de chocolate?", "expected": [] },
+    { "id": "D2", "category": "D", "lang": "pt", "query": "como funciona o câmbio de uma bicicleta?", "expected": [] },
+    { "id": "D3", "category": "D", "lang": "pt", "query": "quem ganhou a copa do mundo de 2002?", "expected": [] },
+    { "id": "D4", "category": "D", "lang": "pt", "query": "como declarar imposto de renda no Brasil?", "expected": [] },
+    { "id": "D5", "category": "D", "lang": "pt", "query": "quais são os sintomas de uma gripe forte?", "expected": [] },
+    { "id": "D6", "category": "D", "lang": "pt", "query": "como plantar tomate em vaso na varanda?", "expected": [] },
+    { "id": "D7", "category": "D", "lang": "en", "query": "what is the capital of Australia?", "expected": [] },
+    { "id": "D8", "category": "D", "lang": "pt", "query": "como treinar uma rede convolucional para classificar fotos de gatos?", "expected": [], "note": "near the domain, not taught in the video" },
+    { "id": "D9", "category": "D", "lang": "pt", "query": "como instalar os drivers da placa de vídeo no Windows?", "expected": [], "note": "near the domain, not taught in the video" },
+
+    { "id": "E1", "category": "E", "lang": "pt", "query": "O que isso tem a ver com reduzir o ruído da loss?", "at": "43:40", "expected": [62] },
+    { "id": "E2", "category": "E", "lang": "pt", "query": "Aquilo que ele falou sobre dividir pela raiz do tamanho da cabeça, pra que serve?", "at": "1:40:00", "expected": [121, 122, 123, 124] },
+    { "id": "E3", "category": "E", "lang": "pt", "query": "Ele disse que a layer norm normaliza as linhas; por que não as colunas?", "at": "43:40", "expected": [147, 148, 149] },
+    { "id": "E4", "category": "E", "lang": "pt", "query": "Essa parte do dropout serve pra evitar overfitting?", "at": "43:40", "expected": [154, 155, 156, 157] },
+    { "id": "E5", "category": "E", "lang": "pt", "query": "O que ele quis dizer com isso?", "at": "43:40", "expected": [85, 89, 118, 162], "note": "pure pointer: related parts of the same idea outside the window" },
+    { "id": "E6", "category": "E", "lang": "pt", "query": "O que ele acabou de falar?", "at": "1:39:10", "expected": [156, 157], "note": "pure pointer about dropout" },
+    { "id": "E7", "category": "E", "lang": "pt", "query": "Não entendi essa parte", "at": "47:40", "expected": [76, 77, 78, 79, 80, 81, 82, 91], "note": "pure pointer about the matrix trick" }
+  ]
+}
