@@ -21,10 +21,11 @@ export function ActionBar({ composerRef }: { composerRef: React.RefObject<HTMLTe
   const [noteOpen, setNoteOpen] = useState(false)
 
   return (
-    <div className="relative flex shrink-0 justify-center">
+    // Same height (44px) and baseline as the companion's message box across the window.
+    <div className="relative flex shrink-0 justify-center pb-3">
       <MarkConfirmation />
       {noteOpen && <NotePopover onClose={() => setNoteOpen(false)} />}
-      <nav aria-label="Ações de estudo" className="flex items-center gap-0.5 rounded-full bg-panel p-1 shadow-[var(--shadow-surface)]">
+      <nav aria-label="Ações de estudo" className="flex items-center gap-0.5 rounded-full bg-panel p-1.5 shadow-[var(--shadow-surface)]">
         <ActionButton
           label="Perguntar"
           onClick={() => {

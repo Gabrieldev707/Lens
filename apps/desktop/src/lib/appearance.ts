@@ -36,6 +36,18 @@ export function applyAppearance(appearance: Appearance, root: HTMLElement = docu
   root.style.setProperty('--font-scale', String(appearance.fontScale))
 }
 
+/**
+ * How wide a thin scrollbar is on this platform (0 where scrollbars overlay the content), as
+ * `--scrollbar-size`: panel lists give it back so their content lines up with the rows around them.
+ */
+export function measureScrollbar(root: HTMLElement = document.documentElement): void {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;scrollbar-width:thin'
+  document.body.appendChild(probe)
+  root.style.setProperty('--scrollbar-size', `${probe.offsetWidth - probe.clientWidth}px`)
+  probe.remove()
+}
+
 const QUERIES = {
   dark: '(prefers-color-scheme: dark)',
   moreContrast: '(prefers-contrast: more)',

@@ -82,7 +82,7 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
           Voltar à conversa
         </button>
       </div>
-      <div className="selectable min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+      <div className="selectable list-scroll min-h-0 flex-1 py-4">{children}</div>
     </section>
   )
 }

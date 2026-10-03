@@ -14,7 +14,7 @@ export function ThreadHeader() {
   if (!thread) return null
 
   return (
-    <div className="mx-3 mb-1 shrink-0 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-raised/40">
+    <div className="mx-4 mb-1 shrink-0 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-raised/40">
       <button
         type="button"
         aria-expanded={expanded}

@@ -40,7 +40,7 @@ export function StudyPanel() {
   const retired = hypotheses.filter((h) => h.status === 'retired')
 
   return (
-    <div className="selectable min-h-0 flex-1 space-y-7 overflow-y-auto px-4 py-4">
+    <div className="selectable list-scroll min-h-0 flex-1 space-y-7 pb-6 pt-4">
       <section aria-labelledby="hyp-title">
         <h3 id="hyp-title" className="text-ui font-semibold text-label">
           Suas hipóteses

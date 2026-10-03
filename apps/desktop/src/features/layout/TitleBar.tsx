@@ -1,4 +1,4 @@
-import { LibraryBig, Settings2 } from 'lucide-react'
+import { Focus, LibraryBig, Settings2 } from 'lucide-react'
 import { isMac, isTauri } from '../../lib/platform'
 import { useSettingsStore } from '../../stores/settings'
 import { useUiStore } from '../../stores/ui'
@@ -44,22 +44,25 @@ export function TitleBar() {
 
       <nav aria-label="Aplicativo" className="ml-auto flex items-center gap-0.5">
         {view === 'study' && (
-          <button
-            type="button"
-            aria-pressed={studyMode}
-            onClick={() => void updateSettings({ study: { studyModeEnabled: !studyMode } })}
-            className="mr-2 rounded-full border border-separator px-2.5 py-1 text-caption text-secondary transition-colors hover:text-label aria-pressed:border-focus/50 aria-pressed:bg-focus-dim aria-pressed:text-focus"
-          >
-            Modo estudo {studyMode ? 'ligado' : 'desligado'}
-          </button>
+          <Tooltip label={`Modo estudo ${studyMode ? 'ligado' : 'desligado'}`}>
+            <button
+              type="button"
+              aria-label="Modo estudo"
+              aria-pressed={studyMode}
+              onClick={() => void updateSettings({ study: { studyModeEnabled: !studyMode } })}
+              className="flex size-8 items-center justify-center rounded-control text-secondary transition-colors duration-150 hover:bg-panel hover:text-label aria-pressed:bg-focus-dim aria-pressed:text-focus aria-pressed:drop-shadow-[0_0_6px_var(--color-focus)]"
+            >
+              <Focus size={17} strokeWidth={1.6} />
+            </button>
+          </Tooltip>
         )}
         <Tooltip label="Biblioteca">
           <TitleButton label="Biblioteca" active={view === 'library'} onClick={showLibrary}>
             <LibraryBig size={17} strokeWidth={1.6} />
           </TitleButton>
         </Tooltip>
-        <Tooltip label="Ajustes">
-          <TitleButton label="Ajustes" active={settingsOpen} onClick={() => setSettingsOpen(true)}>
+        <Tooltip label="Ajustes" align="end">
+          <TitleButton label="Ajustes" active={settingsOpen} expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
             <Settings2 size={17} strokeWidth={1.6} />
           </TitleButton>
         </Tooltip>
@@ -68,13 +71,14 @@ export function TitleBar() {
   )
 }
 
-function TitleButton(props: { label: string; active: boolean; onClick: () => void; children: React.ReactNode }) {
+function TitleButton(props: { label: string; active: boolean; expanded?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={props.onClick}
       aria-label={props.label}
       aria-pressed={props.active}
+      aria-expanded={props.expanded}
       className="flex size-8 items-center justify-center rounded-control text-secondary transition-colors duration-150 hover:bg-panel hover:text-label aria-pressed:text-label"
     >
       {props.children}

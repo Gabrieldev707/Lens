@@ -62,7 +62,7 @@ export function TranscriptPanel() {
       aria-label="Transcrição"
       onWheel={() => (lastUserScroll.current = Date.now())}
       onTouchMove={() => (lastUserScroll.current = Date.now())}
-      className="selectable min-h-0 flex-1 overflow-y-auto px-2 py-3"
+      className="selectable min-h-0 flex-1 overflow-y-auto pb-5 pl-2 pr-[max(0px,calc(0.5rem-var(--scrollbar-size,0px)))] pt-3 [scrollbar-gutter:stable]"
     >
       {segments.map((segment) => (
         <li key={segment.seq} className="group">

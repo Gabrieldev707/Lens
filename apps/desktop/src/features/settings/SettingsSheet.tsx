@@ -27,7 +27,12 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     navigator.mediaDevices
       ?.enumerateDevices()
-      .then((all) => setDevices(all.filter((d) => d.kind === 'audioinput')))
+      .then((all) => {
+        // Without the microphone permission every device reads as "", and "default" and
+        // "communications" are aliases of a real device: none of them is a choice of its own.
+        const inputs = all.filter((d) => d.kind === 'audioinput' && d.deviceId !== '' && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        setDevices(inputs.filter((d, i) => inputs.findIndex((other) => other.deviceId === d.deviceId) === i))
+      })
       .catch(() => undefined)
   }, [])
 
@@ -35,13 +40,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     void update({ [section]: values } as SettingsPatch)
 
   return (
-    <div className="absolute inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
+    // Above hints (z-40), inset like the other panels.
+    <div className="absolute inset-0 z-50 flex justify-end bg-black/30 p-3" onClick={onClose}>
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
         onClick={(event) => event.stopPropagation()}
-        className="glass flex h-full w-[420px] flex-col shadow-2xl"
+        className="glass flex h-full w-[420px] flex-col overflow-hidden rounded-panel shadow-2xl"
       >
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-hairline px-5">
           <h2 id="settings-title" className="text-title font-semibold">

@@ -43,7 +43,7 @@ export function LibraryView() {
     <main className="mx-3 mb-3 flex flex-1 justify-center overflow-y-auto rounded-panel bg-panel/40 px-8 pb-16 pt-[12vh]">
       <div className="w-full max-w-3xl">
         <h1 className="font-display text-headline font-medium text-label">O que vamos estudar?</h1>
-        <form onSubmit={submit} className="mt-6 flex max-w-xl gap-1.5 rounded-[14px] bg-panel p-1.5 shadow-[var(--shadow-surface)] transition-shadow focus-within:shadow-[var(--shadow-surface),0_0_0_1px_var(--color-focus)]">
+        <form onSubmit={submit} className="mt-6 flex gap-1.5 rounded-[14px] bg-panel p-1.5 shadow-[var(--shadow-surface)] transition-shadow focus-within:shadow-[var(--shadow-surface),0_0_0_1px_var(--color-focus)]">
           <label htmlFor="video-url" className="sr-only">
             Link do vídeo do YouTube
           </label>

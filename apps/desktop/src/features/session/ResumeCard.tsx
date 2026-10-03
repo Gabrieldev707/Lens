@@ -63,6 +63,7 @@ export function ResumeCard({ bundle }: { bundle: ResumeBundle }) {
             </p>
           )}
 
+          {/* The ways back in, on one line; the quieter choices in a footer of their own. */}
           <div className="mt-6 flex flex-wrap items-center gap-1.5">
             <button
               ref={continueRef}
@@ -80,12 +81,20 @@ export function ResumeCard({ bundle }: { bundle: ResumeBundle }) {
                 Abrir a conversa
               </CardButton>
             )}
-            {bundle.earlierStartMs < session.currentPositionMs && (
-              <CardButton onClick={() => openStudy({ ...target, startMs: bundle.earlierStartMs })}>
+          </div>
+          <div className="mt-5 flex items-center justify-between border-t border-hairline pt-3">
+            {bundle.earlierStartMs < session.currentPositionMs ? (
+              <button
+                type="button"
+                onClick={() => openStudy({ ...target, startMs: bundle.earlierStartMs })}
+                className="tabular h-7 text-ui text-secondary transition-colors hover:text-label"
+              >
                 Começar de {formatTimestamp(bundle.earlierStartMs)}
-              </CardButton>
+              </button>
+            ) : (
+              <span />
             )}
-            <button type="button" onClick={() => setResume(null)} className="ml-auto h-8 px-2 text-ui text-tertiary transition-colors hover:text-secondary">
+            <button type="button" onClick={() => setResume(null)} className="h-7 text-ui text-tertiary transition-colors hover:text-secondary">
               Agora não
             </button>
           </div>

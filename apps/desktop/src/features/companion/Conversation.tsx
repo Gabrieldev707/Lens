@@ -1,6 +1,6 @@
 import { formatTimestamp } from '@lens/domain'
 import type { Message } from '@lens/schemas'
-import { ArrowUp, Loader2, Mic, Paperclip, RotateCcw, Square, X } from 'lucide-react'
+import { ArrowUp, Loader2, Mic, Plus, RotateCcw, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { player } from '../../stores/player'
 import { useCompanionStore } from '../../stores/companion'
@@ -45,7 +45,7 @@ export function Conversation({ composerRef }: { composerRef: React.RefObject<HTM
           const el = event.currentTarget
           stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
         }}
-        className="selectable min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2"
+        className="selectable list-scroll min-h-0 flex-1 pb-4 pt-2"
         aria-busy={phase !== 'idle'}
       >
         {empty ? (
@@ -202,8 +202,8 @@ function AssistantMessage({ message, isLast }: { message: Message; isLast: boole
               onClick={() => player()?.seekTo(action.ms)}
               className="mt-2.5 flex w-full items-center gap-2 rounded-control border border-separator px-3 py-2 text-left text-ui text-secondary transition-colors hover:border-focus hover:text-label"
             >
-              <span className="tabular font-medium text-focus">Rever a partir de {formatTimestamp(action.ms)}</span>
-              <span className="truncate">{action.reason}</span>
+              <span className="tabular shrink-0 whitespace-nowrap font-medium text-focus">Rever a partir de {formatTimestamp(action.ms)}</span>
+              <span className="min-w-0 truncate">{action.reason}</span>
             </button>
           )
         }
@@ -321,7 +321,7 @@ function Composer({ composerRef }: { composerRef: React.RefObject<HTMLTextAreaEl
         event.preventDefault()
         void submit()
       }}
-      className="shrink-0 px-3 pb-3 pt-2"
+      className="shrink-0 px-4 pb-3 pt-2"
     >
       {image && (
         <div className="mb-2 flex items-center gap-2 rounded-[12px] border border-separator bg-window/70 p-2">
@@ -356,7 +356,7 @@ function Composer({ composerRef }: { composerRef: React.RefObject<HTMLTextAreaEl
           className="max-h-[132px] min-h-8 flex-1 resize-none bg-transparent py-1 text-ui leading-6 text-label outline-none placeholder:text-tertiary"
         />
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Selecionar imagem" onChange={(event) => { const file = event.target.files?.[0]; if (file) void attach(file); event.target.value = '' }} />
-        <button type="button" onClick={() => fileInput.current?.click()} aria-label="Anexar imagem" title="Anexar imagem ou colar um print" className="flex size-8 shrink-0 items-center justify-center rounded-full text-secondary hover:bg-raised hover:text-label"><Paperclip size={16} /></button>
+        <button type="button" onClick={() => fileInput.current?.click()} aria-label="Anexar" title="Anexar uma imagem (ou cole um print)" className="flex size-8 shrink-0 items-center justify-center rounded-full text-secondary transition-colors hover:bg-raised hover:text-label"><Plus size={17} strokeWidth={1.8} /></button>
         <ComposerVoice />
         {busy ? (
           <button type="button" onClick={cancel} aria-label="Parar resposta" className={iconButton}>

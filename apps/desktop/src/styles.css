@@ -164,6 +164,19 @@ html[data-theme='light'][data-contrast='high'] {
   box-shadow: var(--shadow-float);
 }
 
+/*
+ * A scrolling list inside a panel (conversation, study, quiz, transcript). Its content lines up
+ * with the panel's other rows, 1rem from each edge, whatever the platform's scrollbar takes:
+ * the gutter is always reserved and the right padding gives that width back (--scrollbar-size is
+ * measured at startup; 0 where scrollbars overlay the content).
+ */
+@utility list-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-start: 1rem;
+  padding-inline-end: max(0px, calc(1rem - var(--scrollbar-size, 0px)));
+}
+
 /* Glass is reserved for overlays that float above the video (resume card, sheets). */
 @utility glass {
   background: var(--glass-bg);
