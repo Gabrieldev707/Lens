@@ -12,3 +12,5 @@ apps/desktop/src-tauri/gen/
 *.tsbuildinfo
 # Local caches (retrieval benchmark query vectors).
 .cache/
+# Playwright MCP output (screenshots, snapshots, console logs).
+.playwright-mcp/
