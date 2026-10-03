@@ -1,87 +1,76 @@
 import { formatTimestamp } from '@lens/domain'
 import { Captions, Gauge, Maximize, Minimize, Pause, Play, Volume1, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useEscape } from '../../lib/escape-stack'
 import { player, usePlayerStore } from '../../stores/player'
 import { Tooltip } from '../../ui/Tooltip'
 import { playerClock, usePositionSeconds } from './clock'
 
-const IDLE_HIDE_MS = 2_500
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2]
+/** Height kept under the picture for the controls (VideoStage sizes the picture around it). */
+export const PLAYER_BAR = '2.75rem'
 
-/**
- * Quiet controls drawn over the video (spec §5.2 "video visually dominant"): a thin
- * progress line and one row of small controls that appear with pointer movement and fade
- * while the video plays untouched. Paused, they stay visible.
- */
-export function PlayerOverlay({ stageRef }: { stageRef: React.RefObject<HTMLElement | null> }) {
+function toggleFullscreen(stage: HTMLElement | null) {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+  else void stage?.requestFullscreen?.().catch(() => undefined)
+}
+
+/** Over the picture, nothing but the picture: click plays/pauses, double click is full screen. */
+export function PictureOverlay({ stageRef }: { stageRef: React.RefObject<HTMLElement | null> }) {
   const status = usePlayerStore((s) => s.status)
-  const playing = status === 'playing' || status === 'buffering'
   const ready = status !== 'idle' && status !== 'loading' && status !== 'error'
-  const [awake, setAwake] = useState(true)
-  const [menu, setMenu] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const fullscreen = useFullscreen()
-
-  const wake = useCallback(() => {
-    setAwake(true)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => setAwake(false), IDLE_HIDE_MS)
-  }, [])
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current)
-  }, [])
-
-  const visible = !playing || awake || menu
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    else void stageRef.current?.requestFullscreen?.().catch(() => undefined)
-  }
-
   if (!ready) return null
   return (
-    <div
-      className="group/overlay absolute inset-0"
-      onPointerMove={wake}
-      onPointerLeave={() => playing && setAwake(false)}
-      onFocusCapture={wake}
-      style={{ cursor: visible ? 'default' : 'none' }}
-    >
-      {/* Clicking the picture plays/pauses; double click toggles full screen. */}
+    <div className="absolute inset-0">
       <button
         type="button"
         tabIndex={-1}
         aria-hidden
-        className="absolute inset-0 cursor-[inherit]"
+        className="absolute inset-0 cursor-default"
         onClick={() => player()?.togglePlay()}
-        onDoubleClick={toggleFullscreen}
+        onDoubleClick={() => toggleFullscreen(stageRef.current)}
       />
       {status === 'paused' && (
         <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md">
           <Play size={22} fill="currentColor" strokeWidth={0} className="translate-x-px" />
         </span>
       )}
+    </div>
+  )
+}
 
-      <div
-        className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3 pb-2 pt-10 transition-opacity duration-200 ${
-          visible ? 'opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-      >
-        <ProgressLine />
-        <div className="mt-1.5 flex items-center gap-0.5 text-white">
-          <Control label={playing ? 'Pausar' : 'Reproduzir'} shortcut="Espaço" onClick={() => player()?.togglePlay()}>
-            {playing ? <Pause size={17} fill="currentColor" strokeWidth={0} /> : <Play size={17} fill="currentColor" strokeWidth={0} />}
-          </Control>
-          <VolumeControl />
-          <Time />
-          <span className="flex-1" />
-          <CaptionsControl />
-          <SpeedControl open={menu} setOpen={setMenu} />
-          <Control label={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'} onClick={toggleFullscreen}>
-            {fullscreen ? <Minimize size={16} strokeWidth={1.8} /> : <Maximize size={16} strokeWidth={1.8} />}
-          </Control>
+/**
+ * The player's controls, in the black band under the picture (spec §5.2 "video visually
+ * dominant"): they never cover the video or YouTube's own buttons on it, and stay put. The
+ * study timeline below the stage is the progress bar; in full screen, where it is not
+ * visible, a thin progress line joins the controls.
+ */
+export function PlayerBar({ stageRef }: { stageRef: React.RefObject<HTMLElement | null> }) {
+  const status = usePlayerStore((s) => s.status)
+  const playing = status === 'playing' || status === 'buffering'
+  const ready = status !== 'idle' && status !== 'loading' && status !== 'error'
+  const [menu, setMenu] = useState(false)
+  const fullscreen = useFullscreen()
+  if (!ready) return <div aria-hidden style={{ height: PLAYER_BAR }} />
+  return (
+    <div className="flex items-center gap-0.5 px-1 text-white" style={{ height: PLAYER_BAR }}>
+      <Control label={playing ? 'Pausar' : 'Reproduzir'} shortcut="Espaço" onClick={() => player()?.togglePlay()}>
+        {playing ? <Pause size={17} fill="currentColor" strokeWidth={0} /> : <Play size={17} fill="currentColor" strokeWidth={0} />}
+      </Control>
+      <VolumeControl />
+      <Time />
+      {fullscreen ? (
+        <div className="mx-3 flex-1">
+          <ProgressLine />
         </div>
-      </div>
+      ) : (
+        <span className="flex-1" />
+      )}
+      <CaptionsControl />
+      <SpeedControl open={menu} setOpen={setMenu} />
+      <Control label={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'} onClick={() => toggleFullscreen(stageRef.current)}>
+        {fullscreen ? <Minimize size={16} strokeWidth={1.8} /> : <Maximize size={16} strokeWidth={1.8} />}
+      </Control>
     </div>
   )
 }
