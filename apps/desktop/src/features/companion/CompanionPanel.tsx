@@ -28,10 +28,13 @@ const TABS: { id: CompanionTab; label: string }[] = [
 export function CompanionPanel({ composerRef }: { composerRef: React.RefObject<HTMLTextAreaElement | null> }) {
   const tab = useUiStore((s) => s.companionTab)
   const videoEnded = useUiStore((s) => s.videoEnded)
-  const quizOpen = useQuizStore((s) => s.quiz !== null || s.phase !== 'idle' || s.error !== null)
+  const quizAvailable = useQuizStore((s) => s.quiz !== null || s.phase !== 'idle' || s.error !== null)
+  const quizOpen = useQuizStore((s) => s.visible) && quizAvailable
+  const quizPhase = useQuizStore((s) => s.phase)
 
   // Touching the orb means "I want to ask": go to the conversation and focus the composer.
   const activate = () => {
+    useQuizStore.getState().minimize()
     useUiStore.getState().setCompanionTab('companion')
     requestAnimationFrame(() => composerRef.current?.focus())
   }
@@ -50,6 +53,12 @@ export function CompanionPanel({ composerRef }: { composerRef: React.RefObject<H
         <ReturnToContext />
         <SurfacedQuestion />
         <QuizSuggestion />
+        {tab === 'companion' && quizAvailable && (
+          <div className="mx-4 mb-2 flex shrink-0 items-center gap-2 rounded-control bg-window p-1" role="group" aria-label="Conversa e quiz">
+            <button type="button" aria-pressed={!quizOpen} onClick={() => useQuizStore.getState().minimize()} className="h-8 flex-1 rounded-control px-2 text-ui text-secondary hover:text-label aria-pressed:bg-raised aria-pressed:text-label">Conversa</button>
+            <button type="button" aria-pressed={quizOpen} onClick={() => useQuizStore.getState().resume()} className="h-8 flex-1 rounded-control px-2 text-ui text-secondary hover:text-label aria-pressed:bg-raised aria-pressed:text-label">Quiz · {quizPhase === 'finished' ? 'concluído' : quizPhase === 'generating' ? 'preparando' : quizPhase === 'idle' ? 'tentar novamente' : 'em progresso'}</button>
+          </div>
+        )}
         {tab === 'companion' && <ThreadHeader />}
         <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex min-h-0 flex-1 flex-col">
           {tab === 'transcript' ? (
@@ -151,6 +160,7 @@ function OptionsList({ onClose }: { onClose: () => void }) {
           className={item}
           onClick={() => {
             onClose()
+            useQuizStore.getState().minimize()
             useUiStore.getState().setCompanionTab('companion')
             void useCompanionStore.getState().send('Me coloca de volta no contexto.', { mode: 'recap' })
           }}

@@ -11,6 +11,7 @@ vi.mock('../lib/quiz-api', () => ({ quizApi: quizApiMock }))
 
 const { matchChoice, quizAwaitingAnswer, useQuizStore } = await import('./quiz')
 const { useSessionStore } = await import('./session')
+const { useUiStore } = await import('./ui')
 
 const question = (overrides: Partial<QuizQuestion> = {}): QuizQuestion => ({
   id: '00000000-0000-4000-8000-0000000000a1',
@@ -39,7 +40,8 @@ const quiz = (questions: QuizQuestion[]): Quiz => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
-  useQuizStore.setState({ quiz: null, phase: 'idle', error: null, index: 0 })
+  useQuizStore.getState().close()
+  useUiStore.getState().setCompanionTab('companion')
   useSessionStore.setState({ session: { id: '00000000-0000-4000-8000-0000000000s1', currentPositionMs: 150_000 } as never })
 })
 
@@ -61,6 +63,55 @@ describe('matchChoice (voice answers to multiple choice)', () => {
 })
 
 describe('quiz flow', () => {
+  it('returns to a minimized generation with one action and without another request', async () => {
+    let resolve!: (value: Quiz) => void
+    quizApiMock.start.mockReturnValue(new Promise<Quiz>((done) => { resolve = done }))
+    const pending = useQuizStore.getState().start('recent')
+    useQuizStore.getState().minimize()
+    await useQuizStore.getState().start('recent')
+    expect(useQuizStore.getState().visible).toBe(true)
+    expect(quizApiMock.start).toHaveBeenCalledOnce()
+    resolve(quiz([question()]))
+    await pending
+  })
+  it('minimizes and resumes without regenerating or losing a typed answer', async () => {
+    quizApiMock.start.mockResolvedValue(quiz([question()]))
+    await useQuizStore.getState().start('recent')
+    useQuizStore.getState().setDraft(question().id, 'Resposta em progresso')
+    const active = useQuizStore.getState().quiz
+    useQuizStore.getState().minimize()
+    expect(quizAwaitingAnswer()).toBe(false)
+    await useQuizStore.getState().start('recent')
+    expect(quizApiMock.start).toHaveBeenCalledOnce()
+    expect(useQuizStore.getState().quiz).toBe(active)
+    expect(useQuizStore.getState().drafts[question().id]).toBe('Resposta em progresso')
+    expect(quizAwaitingAnswer()).toBe(true)
+    useUiStore.getState().setCompanionTab('transcript')
+    expect(quizAwaitingAnswer()).toBe(false)
+  })
+
+  it('keeps a generation running while minimized, without stealing the conversation', async () => {
+    let resolve!: (value: Quiz) => void
+    quizApiMock.start.mockReturnValue(new Promise<Quiz>((done) => { resolve = done }))
+    const pending = useQuizStore.getState().start('recent')
+    useQuizStore.getState().minimize()
+    resolve(quiz([question()]))
+    await pending
+    expect(useQuizStore.getState()).toMatchObject({ phase: 'answering', visible: false })
+    useQuizStore.getState().resume()
+    expect(quizAwaitingAnswer()).toBe(true)
+  })
+
+  it('ignores a generation that finishes after leaving the study', async () => {
+    let resolve!: (value: Quiz) => void
+    quizApiMock.start.mockReturnValue(new Promise<Quiz>((done) => { resolve = done }))
+    const pending = useQuizStore.getState().start('recent')
+    useQuizStore.getState().close()
+    resolve(quiz([question()]))
+    await pending
+    expect(useQuizStore.getState()).toMatchObject({ quiz: null, phase: 'idle', visible: false })
+  })
+
   it('answers by voice, then shows feedback and moves on', async () => {
     const open = question({ id: '00000000-0000-4000-8000-0000000000a2', seq: 1, format: 'scenario', choices: [] })
     quizApiMock.start.mockResolvedValue(quiz([question(), open]))

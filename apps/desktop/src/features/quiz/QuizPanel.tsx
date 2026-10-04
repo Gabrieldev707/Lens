@@ -1,10 +1,10 @@
 import { formatTimestamp } from '@lens/domain'
 import type { QuizLevel, QuizQuestion, QuizVerdict } from '@lens/schemas'
 import { CheckCircle2, CircleDashed, Loader2, RotateCcw, XCircle } from 'lucide-react'
-import { useState } from 'react'
 import { useCompanionStore } from '../../stores/companion'
 import { player } from '../../stores/player'
 import { useQuizStore } from '../../stores/quiz'
+import { VoiceNotices } from '../voice/VoiceNotices'
 
 const LEVEL_LABEL: Record<QuizLevel, string> = {
   recall: 'Memória',
@@ -28,7 +28,7 @@ export function QuizPanel() {
   const phase = useQuizStore((s) => s.phase)
   const error = useQuizStore((s) => s.error)
   const index = useQuizStore((s) => s.index)
-  const close = useQuizStore((s) => s.close)
+  const close = useQuizStore((s) => s.minimize)
   const retry = useQuizStore((s) => s.retry)
 
   if (phase === 'generating') {
@@ -82,6 +82,7 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
           Voltar à conversa
         </button>
       </div>
+      <VoiceNotices />
       <div className="selectable list-scroll min-h-0 flex-1 py-4">{children}</div>
     </section>
   )
@@ -90,7 +91,8 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
 function AnswerInput({ question }: { question: QuizQuestion }) {
   const answer = useQuizStore((s) => s.answer)
   const phase = useQuizStore((s) => s.phase)
-  const [text, setText] = useState('')
+  const text = useQuizStore((s) => s.drafts[question.id] ?? '')
+  const setDraft = useQuizStore((s) => s.setDraft)
   const busy = phase === 'evaluating'
 
   if (question.format === 'multiple_choice') {
@@ -128,9 +130,12 @@ function AnswerInput({ question }: { question: QuizQuestion }) {
         rows={4}
         value={text}
         disabled={busy}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => setDraft(question.id, event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) void answer(text.trim())
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) {
+            event.preventDefault()
+            void answer(text.trim())
+          }
         }}
         placeholder="Responda com suas palavras, ou por voz."
         className="w-full resize-none rounded-control border border-separator bg-window px-3 py-2 text-ui text-label outline-none focus:border-focus"
@@ -214,7 +219,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 /** Spec §52 step 24: one weakness identified (or honestly none), then the next step. */
 function QuizResult() {
   const quiz = useQuizStore((s) => s.quiz)
-  const close = useQuizStore((s) => s.close)
+  const close = useQuizStore((s) => s.minimize)
   const send = useCompanionStore((s) => s.send)
   if (!quiz) return null
   const answered = quiz.questions.filter((q) => q.attempt)

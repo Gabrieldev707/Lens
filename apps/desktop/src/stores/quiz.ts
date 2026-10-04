@@ -5,6 +5,7 @@ import { ApiRequestError } from '../lib/api'
 import { quizApi } from '../lib/quiz-api'
 import { player } from './player'
 import { useSessionStore } from './session'
+import { useUiStore } from './ui'
 
 /** Structured quiz (spec §22, §44) shown in the companion panel. */
 export type QuizPhase = 'idle' | 'generating' | 'answering' | 'evaluating' | 'finishing' | 'finished'
@@ -15,6 +16,11 @@ interface QuizState {
   error: string | null
   /** Index of the question on screen. */
   index: number
+  visible: boolean
+  drafts: Record<string, string>
+  setDraft: (questionId: string, text: string) => void
+  minimize: () => void
+  resume: () => void
   start: (scope: 'recent' | 'video') => Promise<void>
   /** Generates again with the scope of the last attempt (after a failure). */
   retry: () => Promise<void>
@@ -52,6 +58,8 @@ const firstUnanswered = (quiz: Quiz) => {
 }
 
 let lastScope: 'recent' | 'video' = 'recent'
+// Late responses from a closed study must never repopulate the next video's quiz.
+let generation = 0
 
 export const useQuizStore = create<QuizState>((set, get) => {
   const replaceQuestion = (question: QuizQuestion) => {
@@ -66,27 +74,50 @@ export const useQuizStore = create<QuizState>((set, get) => {
     phase: 'idle',
     error: null,
     index: 0,
+    visible: false,
+    drafts: {},
+    setDraft: (questionId, text) => set({ drafts: { ...get().drafts, [questionId]: text } }),
+    minimize: () => set({ visible: false }),
+    resume: () => {
+      useUiStore.getState().setCompanionTab('companion')
+      set({ visible: true })
+    },
     start: async (scope) => {
       const session = useSessionStore.getState().session
-      if (!session || get().phase === 'generating') return
+      if (!session) return
+      if (get().phase === 'generating') {
+        get().resume()
+        return
+      }
+      if (get().quiz && get().phase !== 'finished') {
+        get().resume()
+        return
+      }
+      const token = ++generation
       lastScope = scope
-      set({ phase: 'generating', error: null, quiz: null, index: 0 })
+      useUiStore.getState().setCompanionTab('companion')
+      set({ phase: 'generating', error: null, quiz: null, index: 0, visible: true, drafts: {} })
       try {
         const quiz = await quizApi.start(session.id, scope, player()?.getPositionMs() ?? session.currentPositionMs)
+        if (token !== generation) return
         set({ quiz, phase: 'answering', index: 0 })
       } catch (error) {
+        if (token !== generation) return
         set({ phase: 'idle', error: failure(error, 'Não consegui montar o quiz.') })
       }
     },
     retry: () => get().start(lastScope),
     restore: async (sessionId) => {
+      const token = ++generation
       const { quiz } = await quizApi.active(sessionId).catch(() => ({ quiz: null }))
-      if (quiz) set({ quiz, phase: 'answering', index: firstUnanswered(quiz), error: null })
-      else set({ quiz: null, phase: 'idle', index: 0, error: null })
+      if (token !== generation) return
+      if (quiz) set({ quiz, phase: 'answering', index: firstUnanswered(quiz), error: null, visible: true, drafts: {} })
+      else set({ quiz: null, phase: 'idle', index: 0, error: null, visible: false, drafts: {} })
     },
     answer: async (text, options = {}) => {
       const question = get().quiz?.questions[get().index]
       if (!question || question.attempt || get().phase !== 'answering') return
+      const token = generation
       set({ phase: 'evaluating', error: null })
       try {
         const result = await quizApi.answer(question.id, {
@@ -94,9 +125,11 @@ export const useQuizStore = create<QuizState>((set, get) => {
           inputMode: options.inputMode ?? 'text',
           ...(options.choiceIndex !== undefined ? { choiceIndex: options.choiceIndex } : {}),
         })
+        if (token !== generation) return
         replaceQuestion(result.question)
         set({ phase: 'answering' })
       } catch (error) {
+        if (token !== generation) return
         set({ phase: 'answering', error: failure(error, 'Não consegui corrigir a resposta. Tente de novo.') })
       }
     },
@@ -120,20 +153,27 @@ export const useQuizStore = create<QuizState>((set, get) => {
     },
     finish: async () => {
       const quiz = get().quiz
-      if (!quiz) return
+      if (!quiz || get().phase !== 'answering') return
+      const token = generation
       set({ phase: 'finishing', error: null })
       try {
-        set({ quiz: await quizApi.complete(quiz.id), phase: 'finished' })
+        const completed = await quizApi.complete(quiz.id)
+        if (token !== generation) return
+        set({ quiz: completed, phase: 'finished' })
       } catch (error) {
+        if (token !== generation) return
         set({ phase: 'answering', error: failure(error, 'Não consegui fechar o quiz. Tente de novo.') })
       }
     },
-    close: () => set({ quiz: null, phase: 'idle', index: 0, error: null }),
+    close: () => {
+      generation++
+      set({ quiz: null, phase: 'idle', index: 0, error: null, visible: false, drafts: {} })
+    },
   }
 })
 
 /** True while the next voice or typed input is an answer to the quiz on screen. */
 export function quizAwaitingAnswer(): boolean {
-  const { quiz, phase, index } = useQuizStore.getState()
-  return phase === 'answering' && quiz !== null && quiz.questions[index]?.attempt === null
+  const { quiz, phase, index, visible } = useQuizStore.getState()
+  return visible && useUiStore.getState().companionTab === 'companion' && phase === 'answering' && quiz !== null && quiz.questions[index]?.attempt === null
 }
