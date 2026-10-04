@@ -6,6 +6,7 @@ import { memoryApi } from '../../lib/memory-api'
 import { useCompanionStore } from '../../stores/companion'
 import { useStudyMemoryStore } from '../../stores/study-memory'
 import { useUiStore } from '../../stores/ui'
+import { TeachingPanel } from './TeachingPanel'
 
 const STATUS_LABEL: Record<HypothesisStatus, string> = {
   open: 'Aberta',
@@ -41,6 +42,7 @@ export function StudyPanel() {
 
   return (
     <div className="selectable list-scroll min-h-0 flex-1 space-y-7 pb-6 pt-4">
+      <TeachingPanel />
       <section aria-labelledby="hyp-title">
         <h3 id="hyp-title" className="text-ui font-semibold text-label">
           Suas hipóteses
