@@ -101,7 +101,9 @@ const state = {
   tables,
   vectors,
 }
-const file = new URL('../bench/cross-video-state.json.gz', import.meta.url)
+// A raw development snapshot contains personal study history. Never overwrite the
+// public synthetic fixture with it; this output is ignored and must be sanitized.
+const file = new URL('../.cache/cross-video-private-state.json.gz', import.meta.url)
 const body = gzipSync(JSON.stringify(state), { level: 9 })
 writeFileSync(file, body)
 console.log(`wrote ${file.pathname} (${(body.length / 1e6).toFixed(1)} MB)`)

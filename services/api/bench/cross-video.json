@@ -1,5 +1,5 @@
 {
-  "description": "Cross-video retrieval benchmark (Etapa 3.2). Two real, related videos by the same author: GPT = 'Let's build GPT' (kCc8FmEb1nY, studied for real up to 43:54 in the dev database, with real memories, hypotheses, questions and threads) and MM = 'building makemore' part 1 (PaCmpygFfXo, added for this benchmark). Its study is a controlled fixture: a session that reached the end and the hand-written items below, inserted in a transaction that is rolled back. Expected chunks are transcript chunk seq numbers labeled by hand from both transcripts, never by a model. Direction 1 studies MM with GPT as earlier study; direction 2 studies GPT with MM as earlier study. Categories: A only the current video answers; B only the earlier video answers; C both have related concepts but only one answers; D a legitimate connection, both answer; E similar-sounding but different concepts; F unrelated.",
+  "description": "Cross-video retrieval benchmark over public Karpathy video transcripts and synthetic study fixtures. Expected transcript sequences and study topic labels remain human-authored. Both directions run in a disposable database without calls to an embedding API.",
   "videos": { "GPT": "kCc8FmEb1nY", "MM": "PaCmpygFfXo" },
   "fixture": {
     "studiedSession": { "video": "MM", "positionMs": 7065000 },
@@ -20,10 +20,10 @@
     ]
   },
   "itemSets": {
-    "gptMask": ["21a9c111", "d4256298", "9915ce4c", "8863d02d", "b22725aa", "620fce53", "82a1d0ce", "a00d8afe", "b53fbd6e", "19595555", "d5231df1", "c08ef50a", "3a250239", "568df8b2", "3011ec08", "a2a592b9", "e9779ba3"],
-    "gptPast": ["9915ce4c", "8863d02d", "82a1d0ce", "620fce53", "21a9c111"],
-    "gptLoss": ["15235dab", "52f2791c", "9e7379bb", "97e6c3d8", "b3578e6a", "e9779ba3"],
-    "gptCnn": ["de360939"]
+    "gptMask": ["f1f0bd16", "84c109d0", "4f8e11e8", "916ca5f3", "e79b3c52", "8a2c0936", "3bc58879", "4fae79a6", "e97e5d1f", "ed86de87", "fc4cb0ae", "5f06ebbc", "1f121945", "5279610b", "6b087500", "edf40eaa", "3778b9b8"],
+    "gptPast": ["4f8e11e8", "916ca5f3", "3bc58879", "8a2c0936", "f1f0bd16"],
+    "gptLoss": ["e9203da8", "2901c4ac", "10892c27", "5336040b", "78b74bc9", "3778b9b8"],
+    "gptCnn": ["e2316fc5"]
   },
   "queries": [
     { "id": "1A1", "dir": 1, "category": "A", "lang": "pt", "query": "como ele conta quantas vezes cada par de letras aparece no conjunto de nomes?", "current": [16, 17, 30], "cross": [] },
@@ -35,7 +35,7 @@
     { "id": "1B2", "dir": 1, "category": "B", "lang": "pt", "query": "por que tirar a média da loss de vários batches na hora de avaliar?", "current": [], "cross": [61, 62], "items": "gptLoss", "note": "MM averages the NLL over examples (94–95): similar words, different reason" },
     { "id": "1B3", "dir": 1, "category": "B", "lang": "pt", "query": "como separar o texto em conjunto de treino e de validação?", "current": [], "cross": [21, 22] },
     { "id": "1B4", "dir": 1, "category": "B", "lang": "en", "query": "AdamW optimizer instead of plain stochastic gradient descent", "current": [], "cross": [54, 55] },
-    { "id": "1B5", "dir": 1, "category": "B", "lang": "pt", "query": "como eu treinaria uma rede convolucional para distinguir fotos de gatos?", "current": [], "cross": [], "items": "gptCnn", "note": "only an earlier conversation answers (a real thread of the GPT sessions)" },
+    { "id": "1B5", "dir": 1, "category": "B", "lang": "pt", "query": "como eu treinaria uma rede convolucional para distinguir fotos de gatos?", "current": [], "cross": [], "items": "gptCnn", "note": "only an earlier conversation answers (a synthetic thread of the GPT sessions)" },
 
     { "id": "1C1", "dir": 1, "category": "C", "lang": "pt", "query": "como sortear o próximo caractere com torch.multinomial usando um gerador com semente?", "current": [44, 45, 46, 47], "cross": [], "note": "GPT 48 uses torch.multinomial but not the seeded generator" },
     { "id": "1C2", "dir": 1, "category": "C", "lang": "pt", "query": "por que a loss inicial esperada é menos o log de um sobre o tamanho do vocabulário?", "current": [], "cross": [44], "note": "MM 87 only says 1/27 is about 4%" },
