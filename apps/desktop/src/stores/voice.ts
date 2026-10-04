@@ -46,28 +46,45 @@ let autoStop: ReturnType<typeof setTimeout> | null = null
 /** Timestamp frozen when recording started (spec §6.3). */
 let frozenPositionMs = 0
 let wasPlaying = false
+let generation = 0
+let transcription: AbortController | null = null
+const TRANSCRIPTION_TIMEOUT_MS = 60_000
 
 export const useVoiceStore = create<VoiceState>((set, get) => {
   const transcribeAndSend = async (blob: Blob) => {
+    const token = generation
+    transcription?.abort()
+    const controller = new AbortController()
+    transcription = controller
+    let timedOut = false
+    const timeout = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, TRANSCRIPTION_TIMEOUT_MS)
     set({ phase: 'transcribing', error: null })
     emitVoice('voice.recording_stopped')
     let text: string
     const stoppedAt = performance.now()
     try {
       const session = useSessionStore.getState().session
-      const result = await voiceApi.transcribe(blob, { ...(session ? { sessionId: session.id } : {}), positionMs: frozenPositionMs })
+      const result = await voiceApi.transcribe(blob, { ...(session ? { sessionId: session.id } : {}), positionMs: frozenPositionMs }, controller.signal)
+      if (token !== generation) return
       text = result.text
       // Spec §32.1 "final-transcript latency": stop tap → text back.
       track('voice.transcript_roundtrip', { durationMs: performance.now() - stoppedAt, ...(session ? { sessionId: session.id } : {}) })
       set({ failedRecording: null })
     } catch (error) {
+      if (token !== generation) return
       track('voice.transcription_failed')
       set({
         phase: 'idle',
         failedRecording: blob,
-        error: error instanceof ApiRequestError ? error.message : 'A transcrição falhou. Tente de novo.',
+        error: timedOut ? 'A transcrição demorou demais. Tente novamente ou grave uma nova mensagem.' : error instanceof ApiRequestError ? error.message : 'A transcrição falhou. Tente de novo.',
       })
       return
+    } finally {
+      clearTimeout(timeout)
+      if (transcription === controller) transcription = null
     }
     set({ phase: 'idle' })
 
@@ -104,7 +121,10 @@ export const useVoiceStore = create<VoiceState>((set, get) => {
     },
     start: async () => {
       if (get().phase !== 'idle') return
-      set({ phase: 'starting', error: null, resumeOffer: false })
+      const token = ++generation
+      transcription?.abort()
+      transcription = null
+      set({ phase: 'starting', error: null, resumeOffer: false, failedRecording: null })
       const tappedAt = performance.now()
       const voice = settings().voice
       if (voice.interruptTtsOnRecord) speechPlayer.stop()
@@ -117,12 +137,14 @@ export const useVoiceStore = create<VoiceState>((set, get) => {
       try {
         await recorder.start(voice.inputDeviceId)
       } catch (error) {
+        if (token !== generation) return
         if (wasPlaying) controller?.play()
         wasPlaying = false
         const blocked = error instanceof RecorderError && error.code !== 'failed'
         set({ phase: 'idle', micBlocked: blocked, error: error instanceof RecorderError ? error.message : 'Não foi possível gravar.' })
         return
       }
+      if (token !== generation) return
       // Spec §32.1 "voice-start latency": tap → microphone live.
       track('voice.start_latency', { durationMs: performance.now() - tappedAt })
       set({ phase: 'recording', micBlocked: false })
@@ -131,8 +153,21 @@ export const useVoiceStore = create<VoiceState>((set, get) => {
     },
     stop: async () => {
       if (get().phase !== 'recording') return
+      const token = generation
+      set({ phase: 'transcribing' })
       if (autoStop) clearTimeout(autoStop)
-      const recording = await recorder.stop()
+      let recording
+      try {
+        recording = await recorder.stop()
+      } catch {
+        if (token !== generation) return
+        recorder.cancel()
+        if (wasPlaying) player()?.play()
+        wasPlaying = false
+        set({ phase: 'idle', error: 'A gravação foi interrompida. Tente de novo.' })
+        return
+      }
+      if (token !== generation) return
       if (recording.durationMs < MIN_RECORDING_MS || recording.blob.size < 1_000) {
         set({ phase: 'idle', error: 'Gravação curta demais. Toque para gravar e toque de novo quando terminar de falar.' })
         if (wasPlaying) player()?.play()
@@ -142,17 +177,23 @@ export const useVoiceStore = create<VoiceState>((set, get) => {
       await transcribeAndSend(recording.blob)
     },
     cancel: () => {
+      generation++
+      transcription?.abort()
+      transcription = null
       if (autoStop) clearTimeout(autoStop)
       recorder.cancel()
       if (wasPlaying) player()?.play()
       wasPlaying = false
-      set({ phase: 'idle' })
+      set({ phase: 'idle', failedRecording: null, error: null })
     },
     retry: async () => {
       const blob = get().failedRecording
-      if (blob) await transcribeAndSend(blob)
+      if (blob && get().phase === 'idle') await transcribeAndSend(blob)
     },
-    discardFailed: () => set({ failedRecording: null, error: null }),
+    discardFailed: () => {
+      if (get().phase === 'transcribing') get().cancel()
+      else set({ failedRecording: null, error: null })
+    },
     resumeVideo: () => {
       set({ resumeOffer: false })
       player()?.play()

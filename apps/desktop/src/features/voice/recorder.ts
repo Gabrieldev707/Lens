@@ -51,15 +51,26 @@ export class VoiceRecorder {
   private startedAt = 0
   private audioContext: AudioContext | null = null
   private frame: number | null = null
+  private generation = 0
+  private source: MediaStreamAudioSourceNode | null = null
+  private analyser: AnalyserNode | null = null
+  private pendingStop: ((error: Error) => void) | null = null
+  private stopTimer: ReturnType<typeof setTimeout> | null = null
+  private meterClosed: Promise<void> = Promise.resolve()
 
   async start(deviceId: string | null): Promise<void> {
+    this.cancel()
+    const token = ++this.generation
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       throw new RecorderError('unsupported', 'Este ambiente não permite gravar áudio.')
     }
     const mimeType = pickMimeType()
     if (!mimeType) throw new RecorderError('unsupported', 'Nenhum formato de gravação suportado.')
+    // Rapid retries must not create a new context while the previous meter closes.
+    await this.meterClosed
+    if (token !== this.generation) return
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
           echoCancellation: true,
@@ -67,6 +78,11 @@ export class VoiceRecorder {
           autoGainControl: true,
         },
       })
+      if (token !== this.generation) {
+        for (const track of stream.getTracks()) track.stop()
+        return
+      }
+      this.stream = stream
     } catch (error) {
       const name = (error as DOMException).name
       if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -78,11 +94,21 @@ export class VoiceRecorder {
       throw new RecorderError('failed', 'Não foi possível acessar o microfone.')
     }
     this.chunks = []
-    this.recorder = new MediaRecorder(this.stream, { mimeType, audioBitsPerSecond: 64_000 })
-    this.recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) this.chunks.push(event.data)
+    try {
+      this.recorder = new MediaRecorder(this.stream, { mimeType, audioBitsPerSecond: 64_000 })
+    } catch {
+      this.release()
+      throw new RecorderError('failed', 'Não foi possível iniciar a gravação. Tente outro dispositivo.')
     }
-    this.recorder.start(250)
+    this.recorder.ondataavailable = (event) => {
+      if (token === this.generation && event.data.size > 0) this.chunks.push(event.data)
+    }
+    try {
+      this.recorder.start(250)
+    } catch {
+      this.release()
+      throw new RecorderError('failed', 'Não foi possível iniciar a gravação. Tente outro dispositivo.')
+    }
     this.startedAt = performance.now()
     this.startMeter(this.stream)
   }
@@ -91,7 +117,16 @@ export class VoiceRecorder {
   stop(): Promise<Recording> {
     const recorder = this.recorder
     if (!recorder) return Promise.reject(new RecorderError('failed', 'Nada está sendo gravado.'))
-    return new Promise((resolve) => {
+    if (this.pendingStop) return Promise.reject(new RecorderError('failed', 'A gravação já está sendo encerrada.'))
+    return new Promise((resolve, reject) => {
+      this.pendingStop = reject
+      this.stopTimer = setTimeout(() => {
+        this.cancel()
+      }, 8_000)
+      recorder.onerror = () => {
+        this.pendingStop?.(new RecorderError('failed', 'A gravação foi interrompida.'))
+        this.release()
+      }
       recorder.onstop = () => {
         const recording = {
           blob: new Blob(this.chunks, { type: recorder.mimeType }),
@@ -101,16 +136,28 @@ export class VoiceRecorder {
         this.release()
         resolve(recording)
       }
-      recorder.stop()
+      try {
+        recorder.stop()
+      } catch {
+        this.pendingStop?.(new RecorderError('failed', 'Não foi possível encerrar a gravação.'))
+        this.release()
+      }
     })
   }
 
   cancel(): void {
-    if (this.recorder && this.recorder.state !== 'inactive') {
-      this.recorder.onstop = null
-      this.recorder.stop()
+    this.generation++
+    this.pendingStop?.(new RecorderError('failed', 'Gravação cancelada.'))
+    try {
+      if (this.recorder && this.recorder.state !== 'inactive') {
+        this.recorder.onstop = null
+        this.recorder.stop()
+      }
+    } catch {
+      // Device removal may make stop throw. Cancellation still releases all resources.
+    } finally {
+      this.release()
     }
-    this.release()
   }
 
   get elapsedMs(): number {
@@ -121,8 +168,10 @@ export class VoiceRecorder {
     try {
       this.audioContext = new AudioContext()
       const analyser = this.audioContext.createAnalyser()
+      this.analyser = analyser
       analyser.fftSize = 512
-      this.audioContext.createMediaStreamSource(stream).connect(analyser)
+      this.source = this.audioContext.createMediaStreamSource(stream)
+      this.source.connect(analyser)
       const samples = new Float32Array(analyser.fftSize)
       const tick = () => {
         analyser.getFloatTimeDomainData(samples)
@@ -138,13 +187,26 @@ export class VoiceRecorder {
   }
 
   private release() {
+    if (this.stopTimer !== null) clearTimeout(this.stopTimer)
+    this.stopTimer = null
+    this.pendingStop = null
+    if (this.recorder) {
+      this.recorder.ondataavailable = null
+      this.recorder.onstop = null
+      this.recorder.onerror = null
+    }
     if (this.frame !== null) cancelAnimationFrame(this.frame)
     this.frame = null
-    void this.audioContext?.close().catch(() => undefined)
+    this.source?.disconnect()
+    this.analyser?.disconnect()
+    this.source = null
+    this.analyser = null
+    if (this.audioContext) this.meterClosed = this.audioContext.close().catch(() => undefined)
     this.audioContext = null
     for (const track of this.stream?.getTracks() ?? []) track.stop()
     this.stream = null
     this.recorder = null
+    this.chunks = []
     publishLevel(0)
   }
 }

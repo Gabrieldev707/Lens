@@ -127,6 +127,7 @@ function runShortcut(action: ShortcutAction) {
       void useQuizStore.getState().start('recent')
       return
     case 'challenge':
+      useQuizStore.getState().minimize()
       ui.setCompanionTab('companion')
       void useCompanionStore.getState().send('Desafia a ideia deste momento do vídeo.', { mode: 'challenge' })
       return

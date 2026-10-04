@@ -51,21 +51,28 @@ type SpeakingListener = (speaking: boolean) => void
  * (spec §49 "interrupt TTS when user records").
  */
 export class SpeechPlayer {
-  private queue: { promise: Promise<Blob>; controller: AbortController }[] = []
+  private queue: { text: string; promise?: Promise<Blob>; controller: AbortController }[] = []
   private audio: HTMLAudioElement | null = null
   private playing = false
   private readonly listeners = new Set<SpeakingListener>()
   private idleResolvers: (() => void)[] = []
   private context: AudioContext | null = null
   private analyser: AnalyserNode | null = null
+  private source: MediaElementAudioSourceNode | null = null
   private samples: Float32Array<ArrayBuffer> | null = null
   /** When the first sentence of the current reply was requested (time-to-first-audio, §32.1). */
   private firstRequestedAt: number | null = null
+  private generation = 0
+  private activeController: AbortController | null = null
+  private failure: string | null = null
+  private readonly errorListeners = new Set<() => void>()
 
   enqueue(text: string): void {
     const controller = new AbortController()
     if (!this.playing && this.queue.length === 0) this.firstRequestedAt = performance.now()
-    this.queue.push({ promise: voiceApi.speech(text, controller.signal), controller })
+    this.setError(null)
+    this.queue.push({ text, controller })
+    this.prefetch()
     if (!this.playing) void this.playNext()
   }
 
@@ -88,18 +95,59 @@ export class SpeechPlayer {
         this.analyser.connect(this.context.destination)
         this.samples = new Float32Array(this.analyser.fftSize)
       }
-      this.context.createMediaElementSource(audio).connect(this.analyser)
+      this.source = this.context.createMediaElementSource(audio)
+      this.source.connect(this.analyser)
     } catch {
       // Without Web Audio the voice still plays; only the orb pulse is lost.
     }
   }
 
+  /** Keep only the current sentence and one lookahead request in flight. */
+  private prefetch() {
+    const item = this.queue[0]
+    if (!item || item.promise) return
+    item.promise = voiceApi.speech(item.text, item.controller.signal)
+    void item.promise.catch(() => undefined)
+  }
+
+  private releaseAnalyser() {
+    this.source?.disconnect()
+    this.analyser?.disconnect()
+    this.source = null
+    this.analyser = null
+    this.samples = null
+    const context = this.context
+    this.context = null
+    void context?.close().catch(() => undefined)
+  }
+
   stop(): void {
+    this.generation++
+    this.activeController?.abort()
+    this.activeController = null
     for (const item of this.queue) item.controller.abort()
     this.queue = []
-    this.audio?.pause()
+    const audio = this.audio
     this.audio = null
+    audio?.pause()
+    this.releaseAnalyser()
+    this.firstRequestedAt = null
     this.setPlaying(false)
+  }
+
+  get error(): string | null { return this.failure }
+
+  onError(listener: () => void): () => void {
+    this.errorListeners.add(listener)
+    return () => this.errorListeners.delete(listener)
+  }
+
+  clearError(): void { this.setError(null) }
+
+  private setError(error: string | null): void {
+    if (this.failure === error) return
+    this.failure = error
+    for (const listener of this.errorListeners) listener()
   }
 
   get speaking(): boolean {
@@ -118,18 +166,28 @@ export class SpeechPlayer {
   }
 
   private async playNext(): Promise<void> {
+    const token = this.generation
     const next = this.queue.shift()
     if (!next) {
+      this.releaseAnalyser()
       this.setPlaying(false)
       return
     }
     this.setPlaying(true)
+    this.activeController = next.controller
+    this.prefetch()
+    let url: string | null = null
+    let audio: HTMLAudioElement | null = null
+    let source: MediaElementAudioSourceNode | null = null
     try {
-      const blob = await next.promise
-      const url = URL.createObjectURL(blob)
-      const audio = new Audio(url)
+      const blob = await (next.promise ?? voiceApi.speech(next.text, next.controller.signal))
+      if (token !== this.generation) return
+      url = URL.createObjectURL(blob)
+      audio = new Audio(url)
+      const currentAudio = audio
       this.audio = audio
       this.attachAnalyser(audio)
+      source = this.source
       audio.onplaying = () => {
         if (this.firstRequestedAt !== null) {
           track('voice.first_audio', { durationMs: performance.now() - this.firstRequestedAt })
@@ -137,18 +195,39 @@ export class SpeechPlayer {
         }
       }
       await new Promise<void>((resolve) => {
-        audio.onended = () => resolve()
-        audio.onerror = () => resolve()
-        audio.onpause = () => {
-          if (this.audio !== audio) resolve()
+        currentAudio.onended = () => resolve()
+        currentAudio.onerror = () => {
+          this.setError('Não consegui reproduzir a voz. A resposta continua na conversa.')
+          resolve()
         }
-        audio.play().catch(() => resolve())
+        currentAudio.onpause = () => {
+          if (this.audio !== currentAudio) resolve()
+        }
+        currentAudio.play().catch(() => {
+          if (token === this.generation) this.setError('Não consegui reproduzir a voz. A resposta continua na conversa.')
+          resolve()
+        })
       })
-      URL.revokeObjectURL(url)
     } catch {
-      // A failed sentence is skipped; the text answer is always on screen.
+      if (token === this.generation) this.setError('A voz está indisponível. A resposta continua na conversa; tente novamente na próxima pergunta.')
+    } finally {
+      source?.disconnect()
+      if (this.source === source) this.source = null
+      if (audio) {
+        audio.onplaying = null
+        audio.onended = null
+        audio.onerror = null
+        audio.onpause = null
+        audio.removeAttribute('src')
+        audio.load()
+        if (this.audio === audio) this.audio = null
+      }
+      if (url !== null) URL.revokeObjectURL(url)
     }
-    if (this.playing) await this.playNext()
+    if (token === this.generation) {
+      this.activeController = null
+      if (this.playing) await this.playNext()
+    }
   }
 
   private setPlaying(playing: boolean) {

@@ -1,11 +1,16 @@
 import { Play } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { speechPlayer } from './speech'
 import { useVoiceStore } from '../../stores/voice'
+import { useEscape } from '../../lib/escape-stack'
 
 /**
  * Voice feedback inside the companion panel: transcription failures with retry (spec §65:
  * retry / edit manually), and the offer to resume the video after an answer (§6.3).
  */
 export function VoiceNotices() {
+  const phase = useVoiceStore((s) => s.phase)
+  const speechError = useSyncExternalStore((listener) => speechPlayer.onError(listener), () => speechPlayer.error)
   const error = useVoiceStore((s) => s.error)
   const failed = useVoiceStore((s) => s.failedRecording)
   const retry = useVoiceStore((s) => s.retry)
@@ -14,9 +19,16 @@ export function VoiceNotices() {
   const resumeVideo = useVoiceStore((s) => s.resumeVideo)
   const dismissResume = useVoiceStore((s) => s.dismissResume)
 
-  if (!error && !resumeOffer) return null
+  if (phase === 'idle' && !error && !resumeOffer && !speechError) return null
   return (
     <div className="shrink-0 space-y-2 px-3 pt-3">
+      {phase !== 'idle' && <VoiceActivity phase={phase} />}
+      {speechError && (
+        <div role="alert" className="rounded-panel bg-raised/70 px-3.5 py-3 text-ui">
+          <p>{speechError}</p>
+          <button type="button" onClick={() => speechPlayer.clearError()} className="mt-2 text-secondary hover:text-label">Ok</button>
+        </div>
+      )}
       {error && (
         <div role="alert" className="rounded-[14px] bg-raised/70 px-3.5 py-3 text-ui">
           <p className="text-label">{error}</p>
@@ -59,6 +71,21 @@ export function VoiceNotices() {
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Permission requests and uploads may take time: cancellation must stay reachable. */
+function VoiceActivity({ phase }: { phase: 'starting' | 'recording' | 'transcribing' }) {
+  const cancel = useVoiceStore((s) => s.cancel)
+  useEscape(cancel)
+  const text = phase === 'starting'
+    ? 'Aguardando o microfone. Se o navegador pedir permissão, escolha permitir para gravar.'
+    : phase === 'recording' ? 'Gravando sua pergunta. Toque no microfone para transcrever.' : 'Transcrevendo sua gravação…'
+  return (
+    <div className="rounded-panel bg-raised/70 px-3.5 py-3 text-ui">
+      <p role="status">{text}</p>
+      <button type="button" onClick={cancel} className="mt-2 text-secondary hover:text-label">Cancelar gravação</button>
     </div>
   )
 }
