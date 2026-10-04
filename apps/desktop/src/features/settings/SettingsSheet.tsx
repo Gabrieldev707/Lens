@@ -2,6 +2,7 @@ import type { Settings, SettingsPatch } from '@lens/schemas'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useEscape } from '../../lib/escape-stack'
+import { useDialogFocus } from '../../lib/use-dialog-focus'
 import { isMac } from '../../lib/platform'
 import { shortcutList } from '../../lib/shortcuts'
 import { useSettingsStore } from '../../stores/settings'
@@ -18,6 +19,8 @@ const VOICES = ['marin', 'cedar', 'coral', 'sage', 'ash', 'ballad', 'verse', 'al
  * V1 (web lookup, local cache size, UI language) are left out, see ADR-014.
  */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const dialogRef = useRef<HTMLElement>(null)
+  useDialogFocus(dialogRef)
   const settings = useSettingsStore((s) => s.settings)
   const initialSection = useUiStore((s) => s.settingsSection)
   const update = useSettingsStore((s) => s.update)
@@ -43,6 +46,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     // Above hints (z-40), inset like the other panels.
     <div className="absolute inset-0 z-50 flex justify-end bg-black/30 p-3" onClick={onClose}>
       <aside
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"

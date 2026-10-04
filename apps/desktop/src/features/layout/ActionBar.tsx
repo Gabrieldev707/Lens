@@ -21,14 +21,15 @@ export function ActionBar({ composerRef }: { composerRef: React.RefObject<HTMLTe
   const [noteOpen, setNoteOpen] = useState(false)
 
   return (
-    // Same height (44px) and baseline as the companion's message box across the window.
+    // One row at desktop width; wrap whole controls when the video column narrows.
     <div className="relative flex shrink-0 justify-center pb-3">
       <MarkConfirmation />
       {noteOpen && <NotePopover onClose={() => setNoteOpen(false)} />}
-      <nav aria-label="Ações de estudo" className="flex items-center gap-0.5 rounded-full bg-panel p-1.5 shadow-[var(--shadow-surface)]">
+      <nav aria-label="Ações de estudo" className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-panel bg-panel p-1.5 shadow-[var(--shadow-surface)]">
         <ActionButton
           label="Perguntar"
           onClick={() => {
+            useQuizStore.getState().minimize()
             setTab('companion')
             requestAnimationFrame(() => composerRef.current?.focus())
           }}
@@ -70,19 +71,34 @@ function shortcut(action: 'quiz' | 'insight' | 'mark'): string | undefined {
 function NotePopover({ onClose }: { onClose: () => void }) {
   const mark = useMarkersStore((s) => s.mark)
   const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => ref.current?.focus(), [])
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    ref.current?.focus()
+    return () => { if (opener?.isConnected) opener.focus() }
+  }, [])
 
   const save = async () => {
     const value = text.trim()
-    if (!value) return
+    if (!value || saving) return
+    setSaving(true)
+    setError(null)
     const [first = value, ...rest] = value.split('\n')
-    await mark('note', { title: first.slice(0, 200), ...(rest.length ? { content: rest.join('\n').trim() } : {}) }).catch(() => undefined)
-    onClose()
+    try {
+      const marker = await mark('note', { title: first.slice(0, 200), ...(rest.length ? { content: rest.join('\n').trim() } : {}) })
+      if (!marker) throw new Error('session unavailable')
+      onClose()
+    } catch {
+      setError('Não consegui salvar a nota. Seu texto foi mantido; tente novamente.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <div className="glass absolute bottom-full left-1/2 z-20 mb-2.5 w-96 -translate-x-1/2 rounded-surface p-3 float">
+    <div className="glass absolute bottom-full left-1/2 z-20 mb-2.5 w-96 max-w-full -translate-x-1/2 rounded-surface p-3 float">
       <label htmlFor="note-input" className="text-caption text-secondary">
         Nota neste momento do vídeo
       </label>
@@ -91,24 +107,29 @@ function NotePopover({ onClose }: { onClose: () => void }) {
         ref={ref}
         rows={3}
         value={text}
+        disabled={saving}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') onClose()
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void save()
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault()
+            void save()
+          }
         }}
         className="mt-1.5 w-full resize-none rounded-control border border-separator bg-window px-2.5 py-2 text-ui text-label outline-none focus:border-focus"
       />
+      {error && <p role="alert" className="mt-2 text-ui text-danger">{error}</p>}
       <div className="mt-2 flex justify-end gap-2">
         <button type="button" onClick={onClose} className="h-7 rounded-control px-2.5 text-ui text-secondary hover:text-label">
           Cancelar
         </button>
         <button
           type="button"
-          disabled={!text.trim()}
+          disabled={!text.trim() || saving}
           onClick={() => void save()}
           className="h-7 rounded-control bg-label px-3 text-ui font-medium text-window disabled:opacity-40"
         >
-          Salvar nota
+          {saving ? 'Salvando…' : 'Salvar nota'}
         </button>
       </div>
     </div>
@@ -163,7 +184,7 @@ export function ActionButton(props: {
       onClick={props.onClick}
       disabled={props.disabled}
       aria-pressed={props.pressed}
-      className="flex h-8 items-center gap-1.5 rounded-full px-3 text-ui text-secondary transition-colors duration-150 hover:bg-raised hover:text-label disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-raised aria-pressed:text-label"
+      className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-ui text-secondary transition-colors duration-150 hover:bg-raised hover:text-label disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-raised aria-pressed:text-label"
     >
       {props.children}
       <span>{props.label}</span>
