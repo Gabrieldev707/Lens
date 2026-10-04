@@ -12,6 +12,7 @@ vi.mock('../lib/quiz-api', () => ({ quizApi: quizApiMock }))
 const { matchChoice, quizAwaitingAnswer, useQuizStore } = await import('./quiz')
 const { useSessionStore } = await import('./session')
 const { useUiStore } = await import('./ui')
+const { useCompanionStore } = await import('./companion')
 
 const question = (overrides: Partial<QuizQuestion> = {}): QuizQuestion => ({
   id: '00000000-0000-4000-8000-0000000000a1',
@@ -172,7 +173,6 @@ describe('quiz flow', () => {
 
 describe('asking for a quiz in words (Etapa 2 finding)', () => {
   it('"Me testa sobre o que eu acabei de estudar" opens the structured quiz, not a chat turn', async () => {
-    const { useCompanionStore } = await import('./companion')
     quizApiMock.start.mockResolvedValue(quiz([question(), question({ id: '00000000-0000-4000-8000-0000000000a2', level: 'application' })]))
     const result = await useCompanionStore.getState().send('Me testa sobre o que eu acabei de estudar.')
     expect(result).toBe('command')
