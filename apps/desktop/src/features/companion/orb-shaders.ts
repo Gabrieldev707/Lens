@@ -84,7 +84,8 @@ void main() {
   float r = length(p);
   float ang = atan(p.y, p.x);
   // Idle breathing, voice pulse and a wobbling edge (the surface answering to sound).
-  float breath = 1.0 + sin(uTime * 1.3) * uBreathe;
+  // Two slow, unsynchronized rhythms keep the breath organic without another noise pass.
+  float breath = 1.0 + (sin(uTime * 1.15) * 0.78 + sin(uTime * 0.73 + 1.2) * 0.22) * uBreathe;
   float wob = snoise(vec3(cos(ang) * 1.3, sin(ang) * 1.3, uPhase * 0.6)) * uWobble;
   float R = 0.6 * breath * (1.0 + wob + uLevel * 0.05);
   float aa = fwidth(r) * 1.2;
@@ -96,7 +97,7 @@ void main() {
   vec3 n = vec3(q, z);
   float fres = pow(1.0 - z, 2.0);
   // Thinking swirls the flow around the vertical axis: internal orbital motion.
-  float a = uPhase * (0.4 + 1.6 * uSwirl);
+  float a = uPhase * (0.4 + 1.6 * uSwirl) + sin(uTime * 0.43) * 0.12;
   vec3 s = n;
   s.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * s.xz;
   float n1 = snoise(s * 1.6 + vec3(0.0, uPhase * 0.5, 0.0));
@@ -112,13 +113,14 @@ void main() {
 
   vec2 spot = vec2(cos(uTime * 2.2), sin(uTime * 2.2) * 0.35) * 0.55;
   body += uColC * exp(-dot(q - spot, q - spot) * 16.0) * uSwirl * 0.8;
-  body += mix(uColA, uColB, 0.5 + 0.5 * sin(ang + uPhase)) * fres * (0.35 + 0.8 * uGlow);
+  float livingGlow = uGlow * (1.0 + sin(uTime * 0.9 + 0.8) * uBreathe * 2.0);
+  body += mix(uColA, uColB, 0.5 + 0.5 * sin(ang + uPhase)) * fres * (0.35 + 0.8 * livingGlow);
   vec3 light = normalize(vec3(-0.5, 0.6, 0.62));
   body += vec3(pow(max(dot(n, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 60.0) * 0.35);
   body = mix(body, vec3(dot(body, vec3(0.299, 0.587, 0.114))), uDesaturate);
 
   // Premultiplied output: the halo fades into whatever is behind the canvas.
-  float halo = exp(-max(r - R, 0.0) * 9.0) * uGlow * 0.55 * (1.0 - inside);
+  float halo = exp(-max(r - R, 0.0) * 9.0) * livingGlow * 0.55 * (1.0 - inside);
   vec3 haloColor = mix(uColA, uColB, 0.5 + 0.5 * sin(ang + uPhase));
   gl_FragColor = vec4(body * inside + haloColor * halo, inside + halo);
 }

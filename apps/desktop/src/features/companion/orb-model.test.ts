@@ -11,6 +11,7 @@ describe('presence state (spec §4.3)', () => {
     expect(derivePresence({ ...quiet, voice: 'transcribing' })).toBe('transcribing')
     expect(derivePresence({ ...quiet, companion: 'thinking', failed: true })).toBe('thinking')
     expect(derivePresence({ ...quiet, speaking: true, awaitingReply: true })).toBe('speaking')
+    expect(derivePresence({ ...quiet, speaking: true, companion: 'streaming' })).toBe('speaking')
     expect(derivePresence({ ...quiet, failed: true, awaitingReply: true })).toBe('error')
     expect(derivePresence({ ...quiet, awaitingReply: true, micBlocked: true })).toBe('waiting')
     expect(derivePresence({ ...quiet, micBlocked: true })).toBe('muted')

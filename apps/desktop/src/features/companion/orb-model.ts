@@ -45,7 +45,7 @@ const REST: OrbTarget = {
   energy: 0.35,
   glow: 0.35,
   wobble: 0.02,
-  speed: 0.25,
+  speed: 0.38,
   swirl: 0,
   wave: 0,
   grain: 0,
@@ -90,7 +90,7 @@ export function withHover(target: OrbTarget): OrbTarget {
     ...target,
     energy: Math.min(1, target.energy + 0.2),
     glow: Math.min(1, target.glow + 0.3),
-    speed: target.speed * 1.8,
+    speed: target.speed * 1.35,
     wobble: target.wobble + 0.015,
   }
 }

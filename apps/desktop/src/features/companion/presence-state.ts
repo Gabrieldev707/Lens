@@ -48,9 +48,9 @@ export interface PresenceInputs {
 export function derivePresence(inputs: PresenceInputs): PresenceState {
   if (inputs.voice === 'recording' || inputs.voice === 'starting') return 'listening'
   if (inputs.voice === 'transcribing') return 'transcribing'
+  if (inputs.speaking) return 'speaking'
   if (inputs.companion === 'thinking') return 'thinking'
   if (inputs.companion === 'streaming') return 'streaming'
-  if (inputs.speaking) return 'speaking'
   if (inputs.failed) return 'error'
   if (inputs.awaitingReply) return 'waiting'
   if (inputs.micBlocked) return 'muted'
@@ -67,7 +67,7 @@ export function usePresenceState(): PresenceState {
     const last = s.messages.at(-1)
     return last?.role === 'assistant' && last.status === 'complete' && EXPECTS_REPLY.has(last.mode ?? 'direct') && last.text.trimEnd().endsWith('?')
   })
-  const quizWaiting = useQuizStore((s) => s.phase === 'answering' && s.quiz !== null && s.quiz.questions[s.index]?.attempt === null)
+  const quizWaiting = useQuizStore((s) => s.visible && s.phase === 'answering' && s.quiz !== null && s.quiz.questions[s.index]?.attempt === null)
   const speaking = useSyncExternalStore(subscribeSpeaking, getSpeaking)
   return derivePresence({
     voice,
