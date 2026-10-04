@@ -33,8 +33,12 @@ export interface Speaker {
 }
 
 /** How the companion sounds (spec §61 "spoken-style clarity"; §3.6 calm). */
-const VOICE_STYLE =
-  'Fale em português do Brasil, com tom calmo, claro e conversacional, como alguém estudando junto. Ritmo natural, sem entusiasmo forçado.'
+export const VOICE_STYLE =
+  'Use an original, composed assistant voice: calm, confident, subtly warm, with clear diction and a restrained lower register. ' +
+  'Speak the language of the input; never translate it. For English, use a subtle British accent. ' +
+  'For Brazilian Portuguese, prioritize natural Brazilian pronunciation and intelligibility; do not force an English accent onto Portuguese. ' +
+  'Keep English technical terms intelligible inside Portuguese sentences. Use measured, conversational pacing with short pauses at punctuation. ' +
+  'Avoid theatrical delivery, forced enthusiasm, robotic effects, and impersonation of any real person.'
 
 /** Recorded-audio transcription (`gpt-transcribe`) and TTS (`gpt-4o-mini-tts`), spec §57. */
 export class OpenAIVoice implements Transcriber, Speaker {
@@ -54,7 +58,7 @@ export class OpenAIVoice implements Transcriber, Speaker {
           ...(request.keywords?.length ? { keywords: request.keywords } : {}),
           ...(request.languages?.length ? { languages: request.languages } : {}),
         },
-        { signal },
+        { signal, timeout: 45_000, maxRetries: 0 },
       )
       return { text: result.text.trim() }
     } catch (error) {
@@ -69,11 +73,11 @@ export class OpenAIVoice implements Transcriber, Speaker {
           model: this.models.tts,
           voice: request.voice,
           input: request.text,
-          instructions: VOICE_STYLE,
+          ...(this.models.tts.startsWith('gpt-4o-mini-tts') ? { instructions: VOICE_STYLE } : {}),
           speed: request.speed,
           response_format: 'mp3',
         },
-        { signal },
+        { signal, timeout: 45_000, maxRetries: 0 },
       )
       if (!response.body) throw new Error('speech response has no body')
       return { contentType: 'audio/mpeg', body: response.body as unknown as AsyncIterable<Uint8Array> }

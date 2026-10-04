@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import multipart from '@fastify/multipart'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { AppContext } from '../../context'
 import { AppError, parseInput } from '../../lib/errors'
@@ -27,6 +27,26 @@ const SpeechRequestSchema = z.object({
 
 const EXTENSION: Record<string, string> = { webm: 'webm', mp4: 'm4a', mpeg: 'mp3', ogg: 'ogg', wav: 'wav', aac: 'aac' }
 
+/** A canceled upload or response must also stop the upstream voice request. */
+function voiceSignal(request: FastifyRequest, reply: FastifyReply): AbortSignal {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  const close = () => {
+    if (!reply.raw.writableFinished) abort()
+    cleanup()
+  }
+  const cleanup = () => {
+    request.raw.off('aborted', abort)
+    reply.raw.off('close', close)
+    reply.raw.off('finish', cleanup)
+  }
+  request.raw.once('aborted', abort)
+  reply.raw.once('close', close)
+  reply.raw.once('finish', cleanup)
+  if (request.raw.aborted || reply.raw.destroyed) abort()
+  return controller.signal
+}
+
 export async function voiceRoutes(app: FastifyInstance, ctx: AppContext): Promise<void> {
   await app.register(multipart, { limits: { fileSize: MAX_AUDIO_BYTES, files: 1, fields: 4 } })
 
@@ -34,7 +54,8 @@ export async function voiceRoutes(app: FastifyInstance, ctx: AppContext): Promis
    * Spec §6.1 steps 5–6: the recording becomes text. The audio lives only in memory for
    * the duration of this request and is never written to disk or logs (§54).
    */
-  app.post('/v1/voice/transcriptions', async (request) => {
+  app.post('/v1/voice/transcriptions', async (request, reply) => {
+    const signal = voiceSignal(request, reply)
     if (!ctx.voice) throw new AppError('ai_not_configured', 'Configure OPENAI_API_KEY para usar a voz.')
     const fields: Record<string, string> = {}
     let audio: { buffer: Buffer; mimeType: string } | null = null
@@ -81,7 +102,7 @@ export async function voiceRoutes(app: FastifyInstance, ctx: AppContext): Promis
       prompt,
       keywords: buildKeywords(keywordSources),
       languages: settings.general.language === 'en' ? ['en', 'pt'] : ['pt', 'en'],
-    })
+    }, signal)
     const durationMs = performance.now() - started
     await recordEvents(ctx.db, request.userId, [
       { name: 'voice.transcript_final', durationMs, ...(session ? { sessionId: session.id } : {}), ...(videoId ? { videoId } : {}), props: { bytes: audio.buffer.length } },
@@ -93,11 +114,12 @@ export async function voiceRoutes(app: FastifyInstance, ctx: AppContext): Promis
 
   /** Optional spoken companion reply (spec §6.1 step 9), streamed as MP3. */
   app.post('/v1/voice/speech', async (request, reply) => {
+    const signal = voiceSignal(request, reply)
     if (!ctx.voice) throw new AppError('ai_not_configured', 'Configure OPENAI_API_KEY para usar a voz.')
     const { text } = parseInput(SpeechRequestSchema, request.body)
     const settings = await getSettings(ctx.db, request.userId)
     const started = performance.now()
-    const audio = await ctx.voice.speak({ text, voice: settings.voice.companionVoice, speed: settings.voice.voiceSpeed })
+    const audio = await ctx.voice.speak({ text, voice: settings.voice.companionVoice, speed: settings.voice.voiceSpeed }, signal)
     void recordEvents(ctx.db, request.userId, [{ name: 'voice.tts_start', durationMs: performance.now() - started }]).catch(() => undefined)
     return reply.header('content-type', audio.contentType).header('cache-control', 'no-store').send(Readable.from(audio.body))
   })
