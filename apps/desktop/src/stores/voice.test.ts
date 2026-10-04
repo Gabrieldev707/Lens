@@ -20,6 +20,7 @@ vi.mock('../features/voice/recorder', async (importOriginal) => {
   }
 })
 vi.mock('../lib/voice-api', () => ({ voiceApi: { transcribe, speech: vi.fn() } }))
+vi.mock('../lib/telemetry', () => ({ track: vi.fn() }))
 
 const { useVoiceStore } = await import('./voice')
 const { useCompanionStore } = await import('./companion')
