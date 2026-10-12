@@ -5,7 +5,7 @@ import { useUiStore } from '../../stores/ui'
 import { Tooltip } from '../../ui/Tooltip'
 
 /**
- * Spec §5.1 top bar, kept quiet (§5.2): the mark on the left, what is being studied in the
+ * Spec §5.1 top bar, kept quiet (§5.2): the wordmark on the left, what is being studied in the
  * middle, icon actions on the right. The whole bar drags the window in Tauri.
  */
 export function TitleBar() {
@@ -21,17 +21,8 @@ export function TitleBar() {
 
   return (
     <header data-tauri-drag-region className={`relative flex h-12 shrink-0 items-center gap-4 bg-window pr-3 ${inset}`}>
-      <span data-tauri-drag-region className="flex items-center gap-2">
-        <svg aria-hidden viewBox="0 0 22 22" className="size-[18px] shrink-0 drop-shadow-[0_0_7px_rgb(143_162_255/0.45)]">
-          <defs>
-            <radialGradient id="lens-mark"><stop stopColor="#dce3ff" /><stop offset="0.58" stopColor="#8fa2ff" /><stop offset="1" stopColor="#4c5ab5" /></radialGradient>
-          </defs>
-          <circle cx="11" cy="11" r="9.5" fill="none" stroke="#8fa2ff" strokeOpacity="0.35" />
-          <path d="M2.8 11c2.2-3.8 5-5.7 8.2-5.7s6 1.9 8.2 5.7c-2.2 3.8-5 5.7-8.2 5.7S5 14.8 2.8 11Z" fill="none" stroke="#b4c2ff" strokeWidth="1.1" />
-          <circle cx="11" cy="11" r="4.3" fill="url(#lens-mark)" />
-          <circle cx="9.7" cy="9.4" r="1.1" fill="#fff" fillOpacity="0.8" />
-        </svg>
-        <span className="font-display text-ui font-semibold tracking-[0.14em] text-label">LENS</span>
+      <span data-tauri-drag-region className="font-display text-ui font-semibold tracking-[0.14em] text-label">
+        LENS
       </span>
 
       <div data-tauri-drag-region className="pointer-events-none absolute inset-x-0 flex justify-center px-40">
