@@ -14,3 +14,7 @@ apps/desktop/src-tauri/gen/
 .cache/
 # Playwright MCP output (screenshots, snapshots, console logs).
 .playwright-mcp/
+
+# Pastas de ferramentas locais (IA/automação)
+.arcadia/
+.claude/
